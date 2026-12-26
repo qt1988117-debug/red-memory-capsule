@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Red Memory Capsule — Escape Room Digital Companion</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%239e2428' stroke='%23e0bc80' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23f3eadc' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .meta-box {
+      background: rgba(255, 248, 240, 0.035);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .meta-box:hover {
+      border-color: var(--border-bronze);
+      background: rgba(197, 155, 95, 0.06);
+    }
+    .meta-box strong {
+      display: block;
+      font-size: 16px;
+      color: var(--ink-light);
+      letter-spacing: 0.01em;
+    }
+    .meta-box span {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* QR 1 & QR 2 入口卡片 */
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .portal-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(160deg, rgba(46, 24, 26, 0.9), rgba(22, 17, 18, 0.97));
+      border: 1px solid var(--border-crimson);
+      box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 224, 206, 0.07);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+    }
+    .portal-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(214, 78, 80, 0.72);
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.56);
+    }
+    .portal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .portal-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(158, 36, 40, 0.26);
+      border: 1px solid var(--border-crimson);
+      color: var(--bronze-bright);
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .portal-card h3 {
+      margin: 12px 0 8px;
+      font-size: 20px;
+      color: var(--ink-light);
+    }
+    .portal-card p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--ink-muted);
+    }
+    .portal-features {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      font-size: 12.8px;
+      color: #d8c8bc;
+    }
+    .portal-features li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .portal-features li::before {
+      content: "◆";
+      font-size: 9px;
+      color: var(--crimson-bright);
+      flex-shrink: 0;
+    }
+
+    /* 五大珍珠板区域卡片导览 */
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 12px;
+    }
+    .zone-guide-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(36, 28, 29, 0.94), rgba(22, 18, 19, 0.97));
+      border: 1px solid var(--border-subtle);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .zone-guide-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-crimson);
+      box-shadow: var(--shadow-soft);
+    }
+    .zone-guide-card.is-center {
+      border-color: var(--border-crimson);
+      background: linear-gradient(155deg, rgba(58, 24, 27, 0.78), rgba(23, 18, 19, 0.97));
+    }
+    .zone-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .zone-pos {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--bronze-bright);
+    }
+    .zone-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(158, 36, 40, 0.34);
+      border: 1px solid var(--border-crimson);
+      color: #f9d8d3;
+      flex-shrink: 0;
+    }
+    .zone-guide-card h3 {
+      margin: 6px 0 4px;
+      font-size: 16.5px;
+      color: var(--ink-light);
+    }
+    .zone-guide-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .zone-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(236, 224, 206, 0.08);
+      font-size: 12px;
+      color: #eab2aa;
+      font-weight: 600;
+    }
+
+    /* 概念图缩略预览条 */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+      gap: 12px;
+    }
+    .preview-tile {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(180deg, rgba(36, 28, 29, 0.94), rgba(22, 18, 19, 0.98));
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .preview-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-crimson);
+      box-shadow: var(--shadow-soft);
+    }
+    .preview-img-box {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #141012;
+      overflow: hidden;
+    }
+    .preview-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .preview-tile:hover .preview-img-box img {
+      transform: scale(1.04);
+    }
+    .preview-zone-chip {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 12, 14, 0.86);
+      border: 1px solid rgba(214, 78, 80, 0.45);
+      color: #f3cbc5;
+    }
+    .preview-meta {
+      padding: 10px 11px 12px;
+    }
+    .preview-meta strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--ink-light);
+      line-height: 1.35;
+    }
+    .preview-meta span {
+      display: block;
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 480px) {
+      .portal-card {
+        padding: 18px 15px;
+      }
+      .preview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .preview-tile:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero-header">
+      <div class="seal-badge"><span class="seal-dot"></span> Team 1 · English Escape Room Project</div>
+      <h1 class="hero-title serif">The Red Memory Capsule</h1>
+      <p class="hero-subtitle">
+        A quiet old school library, a ticking 20-minute clock, and a graduation time capsule sealed behind a
+        mysterious <strong>3-digit red seal lock</strong>. Explore both QR digital companions below.
+      </p>
+      <div class="nav-pills">
+        <a class="nav-pill active" href="index.html">Overview</a>
+        <a class="nav-pill" href="qr1-audio.html">QR Code 1 · Music &amp; Narrator Audio</a>
+        <a class="nav-pill" href="qr2-visuals.html">QR Code 2 · 3D Room &amp; Artwork</a>
+      </div>
+    </header>
+
+    <!-- 故事引语与核心参数 -->
+    <section class="panel-card">
+      <div class="paper-quote">
+        “The red mark has been here for a long time. The memories are locked, but the clock is still ticking.
+        Find the clues before time runs out.”
+      </div>
+      <div class="meta-grid">
+        <div class="meta-box"><strong>2–4 Players</strong><span>Leader · Code Keeper · Observer · Recorder</span></div>
+        <div class="meta-box"><strong>20 Minutes</strong><span>Countdown Limit · Max 3 Hints</span></div>
+        <div class="meta-box"><strong>4 Puzzles · 3-Digit</strong><span>Final Red Seal Cabinet Lock</span></div>
+        <div class="meta-box"><strong>60 × 90 cm</strong><span>5-Zone Interactive Foamboard</span></div>
+      </div>
+    </section>
+
+    <!-- QR Code 1 & QR Code 2 双入口 -->
+    <div class="section-heading">
+      <h2 class="serif">1. Digital QR Companion Portals</h2>
+      <span class="section-tag">Scan on Board or Tap Below</span>
+    </div>
+
+    <section class="portal-grid">
+      <article class="portal-card">
+        <div>
+          <div class="portal-head">
+            <span class="section-tag">QR Code 1 · Audio Archive</span>
+            <span class="portal-icon" aria-hidden="true">♪</span>
+          </div>
+          <h3 class="serif">Library Score &amp; Narrator Recordings</h3>
+          <p>
+            Immersive old-library piano &amp; clock soundscape paired with six British-English narrator tracks
+            and an interactive 20-minute countdown timer.
+          </p>
+          <ul class="portal-features">
+            <li>Loopable ambient piano, wind &amp; library clock BGM</li>
+            <li>Opening, 3 non-spoiler hints, Victory &amp; Time's Up endings</li>
+            <li>Expandable English transcripts &amp; live 20:00 countdown</li>
+          </ul>
+        </div>
+        <a class="btn btn-primary" href="qr1-audio.html">Open QR Code 1 · Audio Portal →</a>
+      </article>
+
+      <article class="portal-card">
+        <div>
+          <div class="portal-head">
+            <span class="section-tag">QR Code 2 · 3D &amp; Visuals</span>
+            <span class="portal-icon" aria-hidden="true">❖</span>
+          </div>
+          <h3 class="serif">Interactive 3D Library &amp; Concept Art</h3>
+          <p>
+            Rotate our 360° Three.js school library escape room scaled to the 60 × 90 cm board, preview the
+            3-digit red seal lock mechanism, and browse five concept illustrations.
+          </p>
+          <ul class="portal-features">
+            <li>360° 3D Overview, 2D 60×90 Map &amp; 5 clickable Zone Beacons</li>
+            <li>Animated non-spoiler 3-Digit Lock Mechanism close-up demo</li>
+            <li>5 high-resolution artworks with full-screen Prev/Next lightbox</li>
+          </ul>
+        </div>
+        <a class="btn btn-primary" href="qr2-visuals.html">Open QR Code 2 · 3D &amp; Art Portal →</a>
+      </article>
+    </section>
+
+    <!-- 五大珍珠板分区卡片导览 -->
+    <div class="section-heading">
+      <h2 class="serif">2. Five Foamboard Zones (60 × 90 cm)</h2>
+      <span class="section-tag bronze-tag">Tap Any Zone to Inspect in 3D</span>
+    </div>
+
+    <section class="zones-grid" aria-label="Five foamboard zone directory">
+      <a class="zone-guide-card" href="qr2-visuals.html#zone=bookshelf">
+        <div>
+          <div class="zone-card-top">
+            <span class="zone-pos">Top-Left · Zone 1</span>
+            <span class="zone-num">1</span>
+          </div>
+          <h3 class="serif">Old Bookshelf Corner</h3>
+          <p>Tall walnut library shelves lit by a warm dusk lantern. Inspect the book spines closely for subtle dark-red star markings (Puzzle 1).</p>
+        </div>
+        <div class="zone-card-foot">
+          <span>Puzzle 1 · Hidden Symbols</span>
+          <span>Inspect in 3D →</span>
+        </div>
+      </a>
+
+      <a class="zone-guide-card" href="qr2-visuals.html#zone=photowall">
+        <div>
+          <div class="zone-card-top">
+            <span class="zone-pos">Top-Right · Zone 2</span>
+            <span class="zone-num">2</span>
+          </div>
+          <h3 class="serif">Red Photo Wall</h3>
+          <p>Four nostalgic school memory photographs hung along a crimson thread. Arrange their reverse-side years chronologically (Puzzle 2).</p>
+        </div>
+        <div class="zone-card-foot">
+          <span>Puzzle 2 · Memory Timeline</span>
+          <span>Inspect in 3D →</span>
+        </div>
+      </a>
+
+      <a class="zone-guide-card is-center" href="qr2-visuals.html#zone=cabinet">
+        <div>
+          <div class="zone-card-top">
+            <span class="zone-pos">Center · Goal Zone</span>
+            <span class="zone-num">3</span>
+          </div>
+          <h3 class="serif">The Locked Red Cabinet</h3>
+          <p>The sealed dark walnut centerpiece guarding the graduation time capsule behind a 3-digit rotary red seal lock and final clue envelope.</p>
+        </div>
+        <div class="zone-card-foot">
+          <span>Final 3-Digit Red Seal Lock</span>
+          <span>Inspect in 3D →</span>
+        </div>
+      </a>
+
+      <a class="zone-guide-card" href="qr2-visuals.html#zone=table">
+        <div>
+          <div class="zone-card-top">
+            <span class="zone-pos">Bottom-Left · Zone 3</span>
+            <span class="zone-num">4</span>
+          </div>
+          <h3 class="serif">Study Table with Red Notes</h3>
+          <p>A quiet wooden desk illuminated by a soft crimson lamp, holding red riddle cards, calculation notes, and a dark number sequence (Puzzles 3 &amp; 4).</p>
+        </div>
+        <div class="zone-card-foot">
+          <span>Puzzles 3 &amp; 4 · Riddles &amp; Pattern</span>
+          <span>Inspect in 3D →</span>
+        </div>
+      </a>
+
+      <a class="zone-guide-card" href="qr2-visuals.html#zone=exit">
+        <div>
+          <div class="zone-card-top">
+            <span class="zone-pos">Bottom-Right · Exit</span>
+            <span class="zone-num">5</span>
+          </div>
+          <h3 class="serif">Exit Door &amp; Timer</h3>
+          <p>The library exit door framed in dim crimson light beside the ticking 20-minute wall clock and both printed board QR plaques.</p>
+        </div>
+        <div class="zone-card-foot">
+          <span>20-Min Clock · Escape Gate</span>
+          <span>Inspect in 3D →</span>
+        </div>
+      </a>
+    </section>
+
+    <!-- 概念图缩略预览 -->
+    <div class="section-heading">
+      <h2 class="serif">3. Concept Artwork Preview</h2>
+      <span class="section-tag">5 Non-Spoiler Illustrations</span>
+    </div>
+
+    <section class="panel-card">
+      <div class="preview-grid">
+        <a class="preview-tile" href="qr2-visuals.html#art=0">
+          <div class="preview-img-box">
+            <img src="assets/images/01_red_seal_emblem.jpg" alt="Red wax seal emblem and antique bronze 3-digit rotary lock" loading="lazy" />
+            <span class="preview-zone-chip">Center Lock</span>
+          </div>
+          <div class="preview-meta">
+            <strong class="serif">Red Wax Seal &amp; 3-Digit Lock</strong>
+            <span>Emblem · Neutral 0-0-0</span>
+          </div>
+        </a>
+
+        <a class="preview-tile" href="qr2-visuals.html#art=1">
+          <div class="preview-img-box">
+            <img src="assets/images/02_old_bookshelf_corner.jpg" alt="Old Bookshelf Corner library illustration" loading="lazy" />
+            <span class="preview-zone-chip">Top-Left</span>
+          </div>
+          <div class="preview-meta">
+            <strong class="serif">Old Bookshelf Corner</strong>
+            <span>Zone 1 · Puzzle 1</span>
+          </div>
+        </a>
+
+        <a class="preview-tile" href="qr2-visuals.html#art=2">
+          <div class="preview-img-box">
+            <img src="assets/images/03_red_photo_wall.jpg" alt="Red Photo Wall four campus memory sketches" loading="lazy" />
+            <span class="preview-zone-chip">Top-Right</span>
+          </div>
+          <div class="preview-meta">
+            <strong class="serif">Red Photo Wall Sketch</strong>
+            <span>Zone 2 · Puzzle 2</span>
+          </div>
+        </a>
+
+        <a class="preview-tile" href="qr2-visuals.html#art=3">
+          <div class="preview-img-box">
+            <img src="assets/images/04_locked_red_cabinet.jpg" alt="The Locked Red Cabinet center zone concept artwork" loading="lazy" />
+            <span class="preview-zone-chip">Center</span>
+          </div>
+          <div class="preview-meta">
+            <strong class="serif">The Locked Red Cabinet</strong>
+            <span>Goal · Final 3-Digit Seal</span>
+          </div>
+        </a>
+
+        <a class="preview-tile" href="qr2-visuals.html#art=4">
+          <div class="preview-img-box">
+            <img src="assets/images/05_room_layout_blueprint.jpg" alt="60 by 90 cm top-down foamboard layout blueprint" loading="lazy" />
+            <span class="preview-zone-chip">60 × 90 Map</span>
+          </div>
+          <div class="preview-meta">
+            <strong class="serif">Room Layout Blueprint</strong>
+            <span>All 5 Board Zones</span>
+          </div>
+        </a>
+      </div>
+      <div style="margin-top:14px;text-align:center;">
+        <a class="btn btn-sm btn-bronze" href="qr2-visuals.html#gallery">Open Full Gallery &amp; Interactive 3D Room →</a>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      Project: The Red Memory Capsule · Digital QR Companion (Team 1) · School-Appropriate Mystery Design
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Code 2 · 3D Room Layout &amp; Concept Art — The Red Memory Capsule</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%239e2428' stroke='%23e0bc80' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23f3eadc' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .viewer-shell {
+      position: relative;
+      width: 100%;
+      height: clamp(330px, 58vw, 510px);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #2a1a1d 0%, #110d0f 78%);
+      border: 1px solid var(--border-crimson);
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.72);
+      touch-action: none;
+      cursor: grab;
+    }
+    .viewer-shell:active { cursor: grabbing; }
+    .viewer-shell canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .viewer-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 4;
+    }
+    .hud-chip {
+      pointer-events: auto;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(16, 12, 14, 0.84);
+      border: 1px solid rgba(214, 78, 80, 0.48);
+      color: #f4dad2;
+      backdrop-filter: blur(6px);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    button.hud-chip {
+      cursor: pointer;
+    }
+    button.hud-chip:hover {
+      background: rgba(158, 36, 40, 0.45);
+      border-color: var(--crimson-bright);
+      color: #fff;
+    }
+    .hud-chip.lock-active {
+      background: rgba(140, 32, 36, 0.88);
+      border-color: var(--bronze-bright);
+      color: #fff2dc;
+      box-shadow: 0 0 18px rgba(214, 78, 80, 0.5);
+    }
+    .viewer-bottom-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      z-index: 4;
+      pointer-events: none;
+      font-size: 11px;
+      color: rgba(240, 224, 212, 0.78);
+      background: rgba(14, 11, 13, 0.72);
+      border: 1px solid rgba(236, 224, 206, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* 机械密码锁交互彩蛋按钮条 */
+    .lock-demo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(164, 118, 58, 0.14), rgba(158, 36, 40, 0.16));
+      border: 1px solid rgba(214, 174, 112, 0.32);
+    }
+    .lock-demo-copy {
+      flex: 1 1 210px;
+      font-size: 12.8px;
+      color: #dfd0c4;
+    }
+    .lock-demo-copy strong {
+      color: var(--bronze-bright);
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 1px;
+    }
+    .lock-demo-btn {
+      flex-shrink: 0;
+      min-height: 40px;
+      padding: 8px 15px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+    .lock-demo-btn.is-running {
+      border-color: var(--crimson-bright);
+      box-shadow: 0 0 20px rgba(214, 78, 80, 0.45);
+    }
+
+    .viewer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .zone-btn {
+      flex: 1 1 auto;
+      min-width: 106px;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-light);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .zone-btn:hover, .zone-btn.active {
+      background: rgba(158, 36, 40, 0.42);
+      border-color: var(--crimson-bright);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(158, 36, 40, 0.25);
+    }
+    .zone-info-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(239, 230, 214, 0.055);
+      border-left: 3px solid var(--crimson-bright);
+    }
+    .zone-info-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .zone-info-box h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--ink-light);
+    }
+    .zone-info-box p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    /* 高清画廊网格 */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 14px;
+    }
+    .art-card {
+      background: linear-gradient(180deg, rgba(38, 30, 31, 0.95), rgba(24, 19, 20, 0.98));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .art-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-crimson);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    }
+    .art-thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #141112;
+      overflow: hidden;
+    }
+    .art-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .art-card:hover .art-thumb-wrap img {
+      transform: scale(1.03);
+    }
+    .art-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 12, 14, 0.86);
+      border: 1px solid rgba(214, 78, 80, 0.48);
+      color: #f4c8c2;
+    }
+    .art-index-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 12, 14, 0.8);
+      border: 1px solid rgba(224, 188, 128, 0.35);
+      color: var(--bronze-bright);
+    }
+    .art-body {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .art-zone-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--bronze-bright);
+      margin-bottom: 4px;
+    }
+    .art-body h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--ink-light);
+    }
+    .art-body p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .art-foot-hint {
+      font-size: 11.5px;
+      color: #dfa6a0;
+      font-weight: 600;
+      padding-top: 8px;
+      border-top: 1px solid rgba(236, 224, 206, 0.08);
+    }
+
+    /* 全屏高清灯箱（含左右切换按钮与键盘/手势翻页） */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(10, 8, 9, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 16px;
+      backdrop-filter: blur(9px);
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .lightbox-img-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 68vh;
+      border-radius: 10px;
+      border: 1px solid var(--border-crimson);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.82);
+      object-fit: contain;
+      user-select: none;
+    }
+    .lightbox-nav {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border-crimson);
+      background: rgba(34, 21, 23, 0.9);
+      color: var(--ink-light);
+      font-size: 24px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+    }
+    .lightbox-nav:hover {
+      background: rgba(158, 36, 40, 0.65);
+      border-color: var(--bronze-bright);
+      color: #fff;
+      transform: scale(1.06);
+    }
+    .lightbox-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .lightbox-mobile-nav {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .lightbox-counter {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--bronze-bright);
+      background: rgba(197, 155, 95, 0.14);
+      border: 1px solid var(--border-bronze);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+    .lightbox-zone-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #f3c6c0;
+      background: rgba(158, 36, 40, 0.28);
+      border: 1px solid var(--border-crimson);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+    .lightbox-cap {
+      margin-top: 10px;
+      max-width: 740px;
+      text-align: center;
+      padding: 0 6px;
+    }
+    .lightbox-cap h4 {
+      margin: 0 0 4px;
+      font-size: clamp(16px, 3.6vw, 19px);
+      color: var(--ink-light);
+    }
+    .lightbox-cap p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border-crimson);
+      background: rgba(30, 20, 22, 0.92);
+      color: #fff;
+      font-size: 22px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1001;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .lightbox-close:hover {
+      background: rgba(158, 36, 40, 0.72);
+      border-color: var(--bronze-bright);
+    }
+
+    @media (max-width: 640px) {
+      .lightbox-stage > .lightbox-nav {
+        display: none;
+      }
+      .lightbox-mobile-nav {
+        display: inline-flex;
+      }
+      .lightbox img {
+        max-height: 54vh;
+      }
+      .lock-demo-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .lock-demo-btn {
+        width: 100%;
+      }
+      .viewer-bottom-hint {
+        font-size: 10px;
+        max-width: calc(100% - 24px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero-header">
+      <div class="seal-badge"><span class="seal-dot"></span> QR Code 2 · 3D Room &amp; Concept Art</div>
+      <h1 class="hero-title serif">The Red Memory Capsule</h1>
+      <p class="hero-subtitle">
+        Interactive 360° old school library escape room layout (60 × 90 cm board scale), <strong>3-digit red seal lock</strong> mechanism demo &amp; non-spoiler artwork gallery.
+      </p>
+      <div class="nav-pills">
+        <a class="nav-pill" href="index.html">Overview</a>
+        <a class="nav-pill" href="qr1-audio.html">QR Code 1 · Audio</a>
+        <a class="nav-pill active" href="qr2-visuals.html">QR Code 2 · 3D &amp; Art</a>
+      </div>
+    </header>
+
+    <!-- 1. 交互式 3D 图书馆房间 -->
+    <div class="section-heading">
+      <h2 class="serif">1. Interactive 3D Escape Room Layout</h2>
+      <span class="section-tag">360° Drag · Tap Beacons · Zoom</span>
+    </div>
+
+    <section class="panel-card crimson-accent">
+      <div id="viewer3d" class="viewer-shell" aria-label="Interactive 3D escape room viewer">
+        <div class="viewer-hud">
+          <span id="viewerStatus" class="hud-chip">3D Model · 5 Board Zones</span>
+          <button id="autoRotateBtn" class="hud-chip" type="button">⟳ Auto-Rotate: ON</button>
+        </div>
+        <div id="viewerHint" class="viewer-bottom-hint">
+          Drag to orbit · Scroll or pinch to zoom · Tap glowing zone beacons
+        </div>
+      </div>
+
+      <!-- 非剧透三位数机械密码锁演示彩蛋 -->
+      <div class="lock-demo-bar">
+        <div class="lock-demo-copy">
+          <strong class="serif">Center Red Cabinet · Interactive Lock Preview</strong>
+          Zoom into the antique brass 3-digit rotary lock &amp; red wax seal animation (resets to neutral 0-0-0 — zero spoilers).
+        </div>
+        <button id="lockPreviewBtn" class="btn btn-bronze lock-demo-btn" type="button">
+          ⚙ Preview 3-Digit Lock Mechanism
+        </button>
+      </div>
+
+      <div class="viewer-controls" role="group" aria-label="Camera focus presets">
+        <button class="zone-btn active" data-zone="overview" type="button">3D Overview</button>
+        <button class="zone-btn" data-zone="topdown" type="button">2D Map (60×90)</button>
+        <button class="zone-btn" data-zone="bookshelf" type="button">1. Bookshelf</button>
+        <button class="zone-btn" data-zone="photowall" type="button">2. Photo Wall</button>
+        <button class="zone-btn" data-zone="cabinet" type="button">3. Red Cabinet</button>
+        <button class="zone-btn" data-zone="table" type="button">4. Study Table</button>
+        <button class="zone-btn" data-zone="exit" type="button">5. Exit &amp; Clock</button>
+      </div>
+
+      <div id="zoneInfoBox" class="zone-info-box">
+        <div class="zone-info-meta">
+          <span id="zoneInfoTag" class="section-tag bronze-tag">Full 60 × 90 cm Scale</span>
+          <h3 id="zoneInfoTitle" class="serif">Full Library Overview · 5 Interactive Zones</h3>
+        </div>
+        <p id="zoneInfoDesc">
+          Drag anywhere on the 3D scene—or tap any glowing crimson Zone Beacon—to inspect all five zones of the
+          physical escape room board: Old Bookshelf Corner (top-left), Red Photo Wall (top-right), The Locked Red
+          Cabinet with 3-digit seal (center), Study Table with Red Notes (bottom-left), and Exit Door &amp; Timer (bottom-right).
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. 高清概念图与设计蓝图画廊 -->
+    <div id="gallery" class="section-heading">
+      <h2 class="serif">2. Concept Illustrations &amp; Blueprint Sketches</h2>
+      <span class="section-tag">Tap to Open Lightbox · Prev / Next</span>
+    </div>
+
+    <section class="gallery-grid" id="galleryGrid">
+      <article class="art-card" tabindex="0" role="button" data-index="0" data-zone="Center Zone · The Locked Red Cabinet" data-full="assets/images/01_red_seal_emblem.jpg" data-title="Red Wax Seal &amp; 3-Digit Rotary Lock" data-desc="Close-up centerpiece for the Center Zone showing the crimson wax seal on aged ivory ribbon beside the antique bronze 3-digit combination lock (set neutrally to 0-0-0 to prevent spoilers).">
+        <div class="art-thumb-wrap">
+          <img src="assets/images/01_red_seal_emblem.jpg" alt="Red wax seal emblem and 3-digit combination lock" loading="lazy" />
+          <span class="art-badge">Center · Lock Emblem</span>
+          <span class="art-index-pill">1 / 5</span>
+        </div>
+        <div class="art-body">
+          <div>
+            <div class="art-zone-label">Board Zone · Center (Locked Red Cabinet)</div>
+            <h3 class="serif">Red Wax Seal &amp; 3-Digit Lock</h3>
+            <p>Core visual emblem uniting the graduation red envelope wax seal with our 3-digit mechanical lock.</p>
+          </div>
+          <div class="art-foot-hint">Tap to zoom in full-screen gallery →</div>
+        </div>
+      </article>
+
+      <article class="art-card" tabindex="0" role="button" data-index="1" data-zone="Top-Left · Zone 1 · Old Bookshelf Corner" data-full="assets/images/02_old_bookshelf_corner.jpg" data-title="Zone 1 · Old Bookshelf Corner" data-desc="Top-left board zone: tall dark walnut library shelves at dusk with subtle dark-crimson star markings hidden across antique cloth-bound spines (Puzzle 1 setting).">
+        <div class="art-thumb-wrap">
+          <img src="assets/images/02_old_bookshelf_corner.jpg" alt="Old library bookshelf corner with subtle dark red star marks" loading="lazy" />
+          <span class="art-badge">Top-Left · Puzzle 1</span>
+          <span class="art-index-pill">2 / 5</span>
+        </div>
+        <div class="art-body">
+          <div>
+            <div class="art-zone-label">Board Zone · Top-Left (Old Bookshelf Corner)</div>
+            <h3 class="serif">Old Bookshelf Corner</h3>
+            <p>Quiet library corner lit by a warm dusk lantern, hiding delicate dark-red star symbols on book spines.</p>
+          </div>
+          <div class="art-foot-hint">Tap to zoom in full-screen gallery →</div>
+        </div>
+      </article>
+
+      <article class="art-card" tabindex="0" role="button" data-index="2" data-zone="Top-Right · Zone 2 · Red Photo Wall" data-full="assets/images/03_red_photo_wall.jpg" data-title="Zone 2 · The Red Photo Wall" data-desc="Top-right board zone: four nostalgic school memory photographs pinned with aged paper edges and faint crimson traces. Graduation years sit hidden on the reverse side for Puzzle 2.">
+        <div class="art-thumb-wrap">
+          <img src="assets/images/03_red_photo_wall.jpg" alt="Concept sketch of the red photo wall with four school photographs" loading="lazy" />
+          <span class="art-badge">Top-Right · Puzzle 2</span>
+          <span class="art-index-pill">3 / 5</span>
+        </div>
+        <div class="art-body">
+          <div>
+            <div class="art-zone-label">Board Zone · Top-Right (Red Photo Wall)</div>
+            <h3 class="serif">The Red Photo Wall Sketch</h3>
+            <p>Four weathered campus memories pinned along a crimson thread—order them chronologically to unlock a clue.</p>
+          </div>
+          <div class="art-foot-hint">Tap to zoom in full-screen gallery →</div>
+        </div>
+      </article>
+
+      <article class="art-card" tabindex="0" role="button" data-index="3" data-zone="Center · Goal Zone · The Locked Red Cabinet" data-full="assets/images/04_locked_red_cabinet.jpg" data-title="Center Zone · The Locked Red Cabinet" data-desc="Center centerpiece on the board: deep walnut double-door cabinet guarded by the crimson seal strap, 3-digit rotary lock, and the pinned envelope reading 'OPEN ONLY WHEN ALL CLUES ARE FOUND'.">
+        <div class="art-thumb-wrap">
+          <img src="assets/images/04_locked_red_cabinet.jpg" alt="Locked dark walnut cabinet with red seal 3-digit lock and clue envelope" loading="lazy" />
+          <span class="art-badge">Center · Final Lock</span>
+          <span class="art-index-pill">4 / 5</span>
+        </div>
+        <div class="art-body">
+          <div>
+            <div class="art-zone-label">Board Zone · Center (The Locked Red Cabinet)</div>
+            <h3 class="serif">The Locked Red Cabinet</h3>
+            <p>Central wooden cabinet housing the time capsule behind the 3-digit seal lock and sealed clue envelope.</p>
+          </div>
+          <div class="art-foot-hint">Tap to zoom in full-screen gallery →</div>
+        </div>
+      </article>
+
+      <article class="art-card" tabindex="0" role="button" data-index="4" data-zone="Full 60 × 90 cm Foamboard · All 5 Zones" data-full="assets/images/05_room_layout_blueprint.jpg" data-title="60 × 90 cm Foamboard Room Layout Blueprint" data-desc="Exact 3:2 proportion architectural blueprint matching our physical 60 × 90 cm foamboard, mapping all five zones (including Bottom-Left Study Table and Bottom-Right Exit &amp; Timer) without spoiling the final code.">
+        <div class="art-thumb-wrap">
+          <img src="assets/images/05_room_layout_blueprint.jpg" alt="Top-down room layout map for 60 by 90 cm escape room board" loading="lazy" />
+          <span class="art-badge">60 × 90 Layout Map</span>
+          <span class="art-index-pill">5 / 5</span>
+        </div>
+        <div class="art-body">
+          <div>
+            <div class="art-zone-label">Board Zone · All 5 Zones (60 × 90 cm Map)</div>
+            <h3 class="serif">Room Layout Blueprint (60 × 90)</h3>
+            <p>Complete top-down map showing all five zones, interactive props, and recommended clue-discovery flow.</p>
+          </div>
+          <div class="art-foot-hint">Tap to zoom in full-screen gallery →</div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer-note">
+      QR Code 2 · Interactive Three.js 3D Library Layout &amp; Concept Artwork · The Red Memory Capsule (Team 1)
+    </footer>
+  </main>
+
+  <!-- 全屏图片灯箱（支持 Prev/Next 连续翻看、键盘方向键与触控滑动） -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Artwork preview">
+    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Close preview">×</button>
+    <div class="lightbox-stage">
+      <button id="lightboxPrev" class="lightbox-nav" type="button" aria-label="Previous artwork">‹</button>
+      <div class="lightbox-img-wrap">
+        <img id="lightboxImg" src="assets/images/01_red_seal_emblem.jpg" alt="Concept illustration preview" />
+      </div>
+      <button id="lightboxNext" class="lightbox-nav" type="button" aria-label="Next artwork">›</button>
+    </div>
+    <div class="lightbox-toolbar">
+      <div class="lightbox-mobile-nav">
+        <button id="lightboxPrevMob" class="btn btn-sm" type="button" aria-label="Previous artwork">‹ Prev</button>
+        <button id="lightboxNextMob" class="btn btn-sm" type="button" aria-label="Next artwork">Next ›</button>
+      </div>
+      <span id="lightboxCounter" class="lightbox-counter">1 / 5</span>
+      <span id="lightboxZone" class="lightbox-zone-pill">Center Zone</span>
+    </div>
+    <div class="lightbox-cap">
+      <h4 id="lightboxTitle" class="serif"></h4>
+      <p id="lightboxDesc"></p>
+    </div>
+  </div>
+
+  <!-- 稳定加载 Three.js（主 CDN + 备选 CDN + 超时保护，失败自动无缝降级展示高清平面图） -->
+  <script>
+    const ZONES = {
+      overview: {
+        tag: "Full 60 × 90 cm Scale",
+        status: "3D Model · 5 Board Zones",
+        title: "Full Library Overview · 5 Interactive Zones",
+        desc: "Drag anywhere on the 3D scene—or tap any glowing crimson Zone Beacon—to inspect all five zones of the physical escape room board: Old Bookshelf Corner (top-left), Red Photo Wall (top-right), The Locked Red Cabinet with 3-digit seal (center), Study Table with Red Notes (bottom-left), and Exit Door & Timer (bottom-right).",
+        theta: 0.42, phi: 0.92, radius: 10.6, target: [0, 0.72, 0.08]
+      },
+      topdown: {
+        tag: "Overhead 3:2 Scale",
+        status: "2D Top-Down Map (60 × 90 cm)",
+        title: "2D Top-Down Blueprint View (Matches 60 × 90 cm Board)",
+        desc: "Direct overhead floor plan aligned to the exact 3:2 foamboard proportions so players and judges can compare the physical 60 × 90 cm layout with the 3D library interior.",
+        theta: 0.0, phi: 0.04, radius: 13.0, target: [0, 0.0, -0.1]
+      },
+      bookshelf: {
+        tag: "Top-Left · Zone 1",
+        status: "Zone 1 · Old Bookshelf Corner",
+        title: "Old Bookshelf Corner (Puzzle 1)",
+        desc: "Dark walnut library shelves lined with antique hardcover books, a wooden step stool, and a warm dusk lantern beside the arched window. Subtle dark-red star markings hide across select book spines.",
+        theta: -0.58, phi: 1.04, radius: 4.7, target: [-2.85, 1.32, -1.85]
+      },
+      photowall: {
+        tag: "Top-Right · Zone 2",
+        status: "Zone 2 · Red Photo Wall",
+        title: "Red Photo Wall (Puzzle 2)",
+        desc: "Four weathered graduation memories (Bell Tower, Empty Desk, Archive Aisle, Courtyard) suspended along a thin red thread under subtle gallery lighting. Arrange their reverse-side years from earliest to latest.",
+        theta: 0.48, phi: 1.15, radius: 4.5, target: [2.55, 1.58, -2.55]
+      },
+      cabinet: {
+        tag: "Center · Goal Zone",
+        status: "Center · The Locked Red Cabinet",
+        title: "The Locked Red Cabinet (Final 3-Digit Lock)",
+        desc: "The heart of the library: a deep walnut double-door cabinet sealed with a crimson wax emblem on ivory satin ribbon, an antique bronze 3-digit rotary lock, and the pinned clue envelope guarding the time capsule.",
+        theta: 0.12, phi: 1.18, radius: 4.35, target: [0.0, 1.24, -0.35]
+      },
+      table: {
+        tag: "Bottom-Left · Zone 3",
+        status: "Zone 3 · Study Table with Red Notes",
+        title: "Study Table with Red Notes (Puzzles 3 & 4)",
+        desc: "A quiet wooden reading desk lit by a dim crimson-shaded study lamp, holding red riddle notes, calculation slips, a brass pencil, and the dark number pattern card.",
+        theta: -0.76, phi: 1.02, radius: 4.5, target: [-2.7, 0.8, 1.52]
+      },
+      exit: {
+        tag: "Bottom-Right · Exit",
+        status: "Exit Zone · Door & 20-Min Timer",
+        title: "Exit Door & Countdown Timer",
+        desc: "The library exit door framed by a soft crimson glow beside the ticking 20-minute wall clock (hour, minute & ticking second hands) and the two printed board QR plaques.",
+        theta: -1.16, phi: 1.32, radius: 4.55, target: [4.22, 1.52, 0.86]
+      },
+      lockdemo: {
+        tag: "Non-Spoiler Mechanism Demo",
+        status: "3-Digit Seal Demo · Neutral 0-0-0",
+        title: "3-Digit Red Seal Lock Mechanism Preview (No Spoilers)",
+        desc: "Close-up inspection of the central cabinet's antique bronze 3-digit rotary lock and crimson wax seal. All three numbered dials spin through their detents and reset to neutral 0-0-0 without revealing the puzzle answer.",
+        theta: 0.03, phi: 1.48, radius: 1.62, target: [0.0, 1.16, 0.44]
+      }
+    };
+
+    let activeZoneKey = "overview";
+    let sceneController = null;
+
+    function updateZoneText(key) {
+      const z = ZONES[key] || ZONES.overview;
+      activeZoneKey = key === "lockdemo" ? "cabinet" : key;
+      document.getElementById("zoneInfoTag").textContent = z.tag;
+      document.getElementById("zoneInfoTitle").textContent = z.title;
+      document.getElementById("zoneInfoDesc").textContent = z.desc;
+      const statusChip = document.getElementById("viewerStatus");
+      if (statusChip) {
+        statusChip.textContent = z.status;
+        statusChip.classList.toggle("lock-active", key === "lockdemo");
+      }
+      document.querySelectorAll(".zone-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.zone === activeZoneKey);
+      });
+    }
+
+    function initFallback2D() {
+      const wrap = document.getElementById("viewer3d");
+      if (wrap.dataset.fallbackInit === "1") return;
+      wrap.dataset.fallbackInit = "1";
+      const hud = document.getElementById("viewerStatus");
+      const autoBtn = document.getElementById("autoRotateBtn");
+      const hint = document.getElementById("viewerHint");
+      if (hud) hud.textContent = "2D Blueprint Fallback Mode";
+      if (autoBtn) autoBtn.style.display = "none";
+      if (hint) hint.textContent = "WebGL unavailable — displaying 60 × 90 cm room blueprint";
+
+      const img = document.createElement("img");
+      img.src = "assets/images/05_room_layout_blueprint.jpg";
+      img.alt = "Room layout blueprint (60 by 90 cm)";
+      img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#141012;";
+      wrap.appendChild(img);
+
+      document.querySelectorAll(".zone-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          img.src = "assets/images/05_room_layout_blueprint.jpg";
+          updateZoneText(btn.dataset.zone);
+        });
+      });
+
+      const lockBtn = document.getElementById("lockPreviewBtn");
+      if (lockBtn) {
+        lockBtn.addEventListener("click", () => {
+          img.src = "assets/images/01_red_seal_emblem.jpg";
+          updateZoneText("lockdemo");
+        });
+      }
+    }
+
+    // ================= 材质与程序纹理生成器 =================
+    function makeWoodTexture(baseHex, lineHex) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      // 柔和木纹色差条带
+      for (let i = 0; i < 80; i++) {
+        ctx.fillStyle = i % 2 ? "rgba(0,0,0,0.09)" : "rgba(255,220,188,0.045)";
+        ctx.fillRect(0, (i * 19) % 256, 256, 2 + (i % 4));
+      }
+      ctx.strokeStyle = lineHex;
+      ctx.lineWidth = 2;
+      for (let y = 0; y < 256; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+        const seamX = ((y / 32) % 2 === 0) ? 96 : 196;
+        ctx.beginPath(); ctx.moveTo(seamX, y); ctx.lineTo(seamX, y + 32); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    function makeRugTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 384;
+      const ctx = c.getContext("2d");
+
+      // 深暗红底色与微弱做旧渐变
+      const bg = ctx.createRadialGradient(256, 192, 30, 256, 192, 280);
+      bg.addColorStop(0, "#671c22");
+      bg.addColorStop(0.65, "#4c1419");
+      bg.addColorStop(1, "#350e12");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 384);
+
+      // 细腻织物经纬肌理
+      ctx.fillStyle = "rgba(255, 224, 192, 0.035)";
+      for (let y = 0; y < 384; y += 4) ctx.fillRect(0, y, 512, 1);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+      for (let x = 0; x < 512; x += 4) ctx.fillRect(x, 0, 1, 384);
+
+      // 三层复古学院地毯边框
+      ctx.strokeStyle = "#1f1213";
+      ctx.lineWidth = 18;
+      ctx.strokeRect(18, 18, 476, 348);
+
+      ctx.strokeStyle = "#b88f50";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(28, 28, 456, 328);
+
+      ctx.strokeStyle = "#e2d1b3";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(38, 38, 436, 308);
+
+      ctx.strokeStyle = "#946f3b";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(52, 52, 408, 280);
+
+      // 边框菱形提花纹样
+      ctx.fillStyle = "#c9a160";
+      for (let x = 44; x <= 468; x += 18) {
+        drawDiamond(ctx, x, 45, 4);
+        drawDiamond(ctx, x, 339, 4);
+      }
+      for (let y = 54; y <= 330; y += 18) {
+        drawDiamond(ctx, 45, y, 4);
+        drawDiamond(ctx, 467, y, 4);
+      }
+
+      // 四角装饰花角
+      [[64, 64], [448, 64], [64, 320], [448, 320]].forEach(([cx, cy]) => {
+        ctx.strokeStyle = "rgba(218, 182, 122, 0.65)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#8a2328";
+        drawDiamond(ctx, cx, cy, 9);
+      });
+
+      // 中央菱形勋章纹样
+      ctx.save();
+      ctx.translate(256, 192);
+      ctx.fillStyle = "#2b1214";
+      ctx.strokeStyle = "#c9a160";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -86);
+      ctx.lineTo(126, 0);
+      ctx.lineTo(0, 86);
+      ctx.lineTo(-126, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#771e24";
+      ctx.strokeStyle = "#e6d5b8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -58);
+      ctx.lineTo(86, 0);
+      ctx.lineTo(0, 58);
+      ctx.lineTo(-86, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 中心微金罗盘星芒
+      ctx.strokeStyle = "#d9b372";
+      ctx.lineWidth = 2;
+      for (let a = 0; a < 8; a++) {
+        const ang = (a * Math.PI) / 4;
+        const r = a % 2 === 0 ? 34 : 20;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#c9a160";
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 左右边缘复古米白流苏纹理
+      ctx.fillStyle = "rgba(232, 218, 192, 0.72)";
+      for (let y = 10; y < 374; y += 6) {
+        ctx.fillRect(0, y, 7, 2);
+        ctx.fillRect(505, y, 7, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function drawDiamond(ctx, cx, cy, r) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function makeEnvelopeTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 180;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#efe5d2";
+      ctx.fillRect(0, 0, 256, 180);
+      ctx.strokeStyle = "#b89f7d";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 248, 172);
+      ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(128, 76); ctx.lineTo(252, 4); ctx.stroke();
+      ctx.fillStyle = "#9e2428";
+      ctx.beginPath(); ctx.arc(128, 76, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#6e1719";
+      ctx.font = "bold 17px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("OPEN ONLY WHEN", 128, 122);
+      ctx.fillText("ALL CLUES ARE FOUND", 128, 145);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeDialTexture() {
+      // 10 个数字 0-9 沿圆柱周长（canvas X 方向）均布；
+      // 圆柱 mesh.rotation.z = -Math.PI/2 时，数字旋转 -90° 绘制以正立朝向 +Z。
+      const c = document.createElement("canvas");
+      c.width = 1024; c.height = 128;
+      const ctx = c.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, "#755834");
+      grad.addColorStop(0.22, "#b58b4e");
+      grad.addColorStop(0.5, "#d8b473");
+      grad.addColorStop(0.78, "#b0864a");
+      grad.addColorStop(1, "#6c502e");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 128);
+
+      const segW = 1024 / 10;
+      for (let i = 0; i < 10; i++) {
+        const sx = i * segW;
+        // 滚轮凹槽分割线与金属防滑刻纹
+        ctx.fillStyle = "rgba(38, 24, 14, 0.72)";
+        ctx.fillRect(sx, 0, 5, 128);
+        ctx.fillStyle = "rgba(255, 236, 198, 0.32)";
+        ctx.fillRect(sx + 5, 0, 2, 128);
+        ctx.fillStyle = "rgba(42, 26, 14, 0.45)";
+        ctx.fillRect(sx + 10, 6, segW - 18, 12);
+        ctx.fillRect(sx + 10, 110, segW - 18, 12);
+
+        // 正立深棕刻字数字（0 在 i=0 槽位）
+        ctx.save();
+        ctx.translate(sx + segW * 0.5, 64);
+        ctx.rotate(-Math.PI / 2);
+        ctx.font = "bold 74px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(255, 238, 202, 0.4)";
+        ctx.fillText(String(i), 2, 2);
+        ctx.fillStyle = "#1d120a";
+        ctx.fillText(String(i), 0, 0);
+        ctx.restore();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      // 对齐使 i=0 数字中心正对 +Z（u=0 采样 0.05）
+      tex.offset.x = 0.05;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeClockFaceTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+
+      const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 126);
+      grad.addColorStop(0, "#f5ecd9");
+      grad.addColorStop(0.8, "#e6d8be");
+      grad.addColorStop(1, "#cbb796");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(128, 128, 124, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 20 分钟倒计时微红扇区提示（8点至12点）
+      ctx.fillStyle = "rgba(158, 36, 40, 0.16)";
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.arc(128, 128, 96, (Math.PI * 5) / 6, Math.PI * 1.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 内外装饰细圈
+      ctx.strokeStyle = "#6e4e2e";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(110, 78, 46, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.stroke();
+
+      // 60 分钟刻度与 12 小时粗刻度
+      for (let i = 0; i < 60; i++) {
+        const ang = (i / 60) * Math.PI * 2 - Math.PI / 2;
+        const isHour = i % 5 === 0;
+        const r1 = isHour ? 97 : 105;
+        const r2 = 113;
+        ctx.strokeStyle = isHour ? "#2d1d16" : "rgba(45, 29, 22, 0.45)";
+        ctx.lineWidth = isHour ? 3.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(128 + Math.cos(ang) * r1, 128 + Math.sin(ang) * r1);
+        ctx.lineTo(128 + Math.cos(ang) * r2, 128 + Math.sin(ang) * r2);
+        ctx.stroke();
+      }
+
+      // 经典罗马数字 12 / 3 / 6 / 9
+      ctx.fillStyle = "#2b1c15";
+      ctx.font = "bold 20px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("XII", 128, 46);
+      ctx.fillText("III", 210, 129);
+      ctx.fillText("VI", 128, 211);
+      ctx.fillText("IX", 46, 129);
+
+      ctx.fillStyle = "#8f2226";
+      ctx.font = "bold 11px Georgia, serif";
+      ctx.fillText("20 MIN", 128, 168);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeDustSpriteTexture() {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255, 246, 232, 1)");
+      g.addColorStop(0.32, "rgba(248, 218, 186, 0.72)");
+      g.addColorStop(0.7, "rgba(216, 114, 110, 0.2)");
+      g.addColorStop(1, "rgba(216, 114, 110, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeBeaconBadgeTexture(label) {
+      const c = document.createElement("canvas");
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 96, 96);
+
+      const g = ctx.createRadialGradient(48, 48, 12, 48, 48, 44);
+      g.addColorStop(0, "rgba(180, 42, 46, 0.92)");
+      g.addColorStop(0.66, "rgba(38, 18, 20, 0.92)");
+      g.addColorStop(1, "rgba(38, 18, 20, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(48, 48, 44, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(24, 15, 17, 0.94)";
+      ctx.strokeStyle = "#e0847e";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(48, 48, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f9ead6";
+      ctx.font = "bold 30px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 48, 50);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makePhotoThumbTexture(variant) {
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#2d211d";
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = "#a58e78";
+      ctx.beginPath();
+      ctx.arc(92, 34, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#4c372f";
+      if (variant === 0) {
+        // Bell tower
+        ctx.fillRect(46, 30, 36, 98);
+        ctx.beginPath(); ctx.moveTo(42, 32); ctx.lineTo(64, 10); ctx.lineTo(86, 32); ctx.fill();
+        ctx.fillStyle = "#e9decb";
+        ctx.beginPath(); ctx.arc(64, 58, 10, 0, Math.PI * 2); ctx.fill();
+      } else if (variant === 1) {
+        // Empty desk & tall windows
+        ctx.fillStyle = "#7e6a59";
+        ctx.fillRect(18, 18, 24, 52);
+        ctx.fillRect(52, 18, 24, 52);
+        ctx.fillRect(86, 18, 24, 52);
+        ctx.fillStyle = "#221614";
+        ctx.fillRect(24, 86, 80, 10);
+        ctx.fillRect(32, 96, 8, 28);
+        ctx.fillRect(88, 96, 8, 28);
+      } else if (variant === 2) {
+        // Archive aisle arch
+        ctx.fillStyle = "#755f4d";
+        ctx.beginPath();
+        ctx.arc(64, 56, 26, Math.PI, 0);
+        ctx.lineTo(90, 124);
+        ctx.lineTo(38, 124);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#e2aa7a";
+        ctx.beginPath(); ctx.arc(64, 54, 7, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Courtyard & red capsule bench
+        ctx.fillStyle = "#3a2d28";
+        ctx.beginPath(); ctx.arc(28, 56, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(100, 56, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1f1614";
+        ctx.fillRect(34, 92, 60, 12);
+        ctx.fillStyle = "#a62a2e";
+        ctx.fillRect(54, 80, 20, 12);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeMiniQrPlaqueTexture(label) {
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 160;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#efe5d2";
+      ctx.fillRect(0, 0, 128, 160);
+      ctx.strokeStyle = "#9e2428";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(6, 6, 116, 148);
+      ctx.fillStyle = "#2a1f1e";
+      // 装饰二维码点阵（示意装饰，非扫描码）
+      for (let r = 0; r < 9; r++) {
+        for (let col = 0; col < 9; col++) {
+          const isCorner = (r < 3 && col < 3) || (r < 3 && col > 5) || (r > 5 && col < 3);
+          if (isCorner || (r * 7 + col * 5) % 3 === 0) {
+            ctx.fillRect(22 + col * 9.3, 24 + r * 9.3, 7.5, 7.5);
+          }
+        }
+      }
+      ctx.fillStyle = "#7d1c20";
+      ctx.font = "bold 16px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, 64, 134);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function init3DRoom() {
+      const wrap = document.getElementById("viewer3d");
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+      } catch (e) {
+        initFallback2D();
+        return;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.16;
+      wrap.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x130f11);
+      scene.fog = new THREE.FogExp2(0x130f11, 0.028);
+
+      const camera = new THREE.PerspectiveCamera(44, wrap.clientWidth / wrap.clientHeight, 0.1, 60);
+
+      // 环境与柔和微红悬疑光照
+      scene.add(new THREE.AmbientLight(0xdccbc0, 0.56));
+      scene.add(new THREE.HemisphereLight(0xf3dacd, 0x26181a, 0.48));
+
+      const keyLight = new THREE.DirectionalLight(0xffe9d4, 0.72);
+      keyLight.position.set(4, 9.2, 5.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      scene.add(keyLight);
+
+      // 主题氛围点光源
+      const cabinetGlow = new THREE.PointLight(0xd63a3e, 1.35, 6.4);
+      cabinetGlow.position.set(0, 2.35, 0.45);
+      scene.add(cabinetGlow);
+
+      const lockMechLight = new THREE.PointLight(0xff8c5a, 0.25, 2.8);
+      lockMechLight.position.set(0.05, 1.2, 0.88);
+      scene.add(lockMechLight);
+
+      const shelfLamp = new THREE.PointLight(0xffb86c, 1.05, 5.4);
+      shelfLamp.position.set(-2.35, 1.85, -1.65);
+      scene.add(shelfLamp);
+
+      const deskLampLight = new THREE.PointLight(0xf06d5b, 0.95, 4.6);
+      deskLampLight.position.set(-3.1, 1.38, 1.32);
+      scene.add(deskLampLight);
+
+      const exitGlow = new THREE.PointLight(0xd83238, 1.12, 5.2);
+      exitGlow.position.set(3.45, 1.65, 1.5);
+      scene.add(exitGlow);
+
+      // 共享材质库
+      const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodTexture("#36251c", "#20140f"), roughness: 0.76 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x282326, roughness: 0.9 });
+      const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x35241d, roughness: 0.74 });
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x452b1f, roughness: 0.64 });
+      const richWoodMat = new THREE.MeshStandardMaterial({ color: 0x583626, roughness: 0.56 });
+      const crimsonMat = new THREE.MeshStandardMaterial({ color: 0x9e2428, roughness: 0.4, emissive: 0x3b090b });
+      const waxSealMat = new THREE.MeshStandardMaterial({ color: 0xa82127, roughness: 0.34, metalness: 0.08, emissive: 0x44090c, emissiveIntensity: 0.7 });
+      const ivoryRibbonMat = new THREE.MeshStandardMaterial({ color: 0xebe0c9, roughness: 0.58 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xc69b58, metalness: 0.74, roughness: 0.3 });
+      const darkBronzeMat = new THREE.MeshStandardMaterial({ color: 0x4b3822, metalness: 0.7, roughness: 0.42 });
+      const paperMat = new THREE.MeshStandardMaterial({ color: 0xede3cf, roughness: 0.85 });
+
+      // ================= 房间主体（精准 9.0 × 6.0 比例，对应 90×60 cm 珍珠板） =================
+      const room = new THREE.Group();
+      scene.add(room);
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.16, 6.0), floorMat);
+      floor.position.y = -0.08;
+      floor.receiveShadow = true;
+      room.add(floor);
+
+      // 复古编织暗红地毯（CanvasTexture 提花纹样 + 流苏）
+      const rugMat = new THREE.MeshStandardMaterial({ map: makeRugTexture(), roughness: 0.92, metalness: 0.04 });
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.032, 3.15), rugMat);
+      rug.position.set(0, 0.016, 0.2);
+      rug.receiveShadow = true;
+      room.add(rug);
+
+      // 北墙、西墙、右半墙与木质护墙板
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.2, 0.18), wallMat);
+      backWall.position.set(0, 1.6, -3.0);
+      backWall.receiveShadow = true;
+      room.add(backWall);
+
+      const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.92, 0.05), wainscotMat);
+      backWainscot.position.set(0, 0.46, -2.89);
+      room.add(backWainscot);
+
+      const trimBack = new THREE.Mesh(new THREE.BoxGeometry(9.04, 0.08, 0.09), darkWoodMat);
+      trimBack.position.set(0, 0.94, -2.88);
+      room.add(trimBack);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.2, 6.0), wallMat);
+      leftWall.position.set(-4.5, 1.6, 0);
+      leftWall.receiveShadow = true;
+      room.add(leftWall);
+
+      const leftWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 5.9), wainscotMat);
+      leftWainscot.position.set(-4.39, 0.46, 0);
+      room.add(leftWainscot);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.2, 3.3), wallMat);
+      rightWall.position.set(4.5, 1.6, 1.35);
+      rightWall.receiveShadow = true;
+      room.add(rightWall);
+
+      // 西墙暮色复古书房窗（贴合概念图 02 氛围）
+      const windowGroup = new THREE.Group();
+      windowGroup.position.set(-4.38, 1.72, -0.55);
+      room.add(windowGroup);
+      const winGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 1.48, 0.92),
+        new THREE.MeshStandardMaterial({ color: 0x3b4d6d, emissive: 0x1a263b, roughness: 0.25 })
+      );
+      windowGroup.add(winGlass);
+      const winFrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.06), darkWoodMat);
+      winFrameTop.position.y = 0.76;
+      windowGroup.add(winFrameTop);
+      const winSill = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 1.12), richWoodMat);
+      winSill.position.set(0.08, -0.76, 0);
+      windowGroup.add(winSill);
+      for (const zOff of [-0.46, 0, 0.46]) {
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.52, 0.06), darkWoodMat);
+        mullion.position.z = zOff;
+        windowGroup.add(mullion);
+      }
+      const winCross = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.96), darkWoodMat);
+      winCross.position.y = 0.1;
+      windowGroup.add(winCross);
+
+      // ================= ZONE 1: 左上 Old Bookshelf Corner =================
+      const shelfGroup = new THREE.Group();
+      shelfGroup.position.set(-3.1, 0, -2.42);
+      room.add(shelfGroup);
+
+      const shelfBody = new THREE.Mesh(new THREE.BoxGeometry(2.34, 2.58, 0.62), darkWoodMat);
+      shelfBody.position.y = 1.29;
+      shelfBody.castShadow = true;
+      shelfGroup.add(shelfBody);
+
+      const shelfCrown = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.11, 0.72), richWoodMat);
+      shelfCrown.position.y = 2.6;
+      shelfGroup.add(shelfCrown);
+
+      const bookPalette = [0x3d2a24, 0x263242, 0x523c2c, 0x2f3b31, 0x6b2226, 0x4b4238];
+      for (let row = 0; row < 4; row++) {
+        const yShelf = 0.36 + row * 0.56;
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.06, 0.66), richWoodMat);
+        plank.position.set(0, yShelf - 0.18, 0.04);
+        shelfGroup.add(plank);
+        let xCur = -0.92;
+        for (let b = 0; b < 11 && xCur < 0.88; b++) {
+          const bw = 0.11 + ((row * 3 + b) % 3) * 0.03;
+          const bh = 0.34 + ((row + b * 2) % 4) * 0.035;
+          const bMat = new THREE.MeshStandardMaterial({ color: bookPalette[(row * 5 + b) % bookPalette.length], roughness: 0.78 });
+          const book = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.38), bMat);
+          book.position.set(xCur + bw / 2, yShelf - 0.15 + bh / 2, 0.18);
+          shelfGroup.add(book);
+          if ((row + b) % 5 === 1) {
+            const starDot = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.032, 0),
+              new THREE.MeshStandardMaterial({ color: 0xe64548, emissive: 0x9e181c })
+            );
+            starDot.position.set(xCur + bw / 2, yShelf - 0.15 + bh * 0.58, 0.385);
+            shelfGroup.add(starDot);
+          }
+          xCur += bw + 0.025;
+        }
+      }
+
+      // 书架旁暖光小提灯 & 木质垫脚梯
+      const lanternCoreMat = new THREE.MeshStandardMaterial({ color: 0xffd592, emissive: 0xe28d34, emissiveIntensity: 1.1 });
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.28, 8), lanternCoreMat);
+      lantern.position.set(1.26, 0.16, 0.34);
+      shelfGroup.add(lantern);
+      const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.1, 8), darkBronzeMat);
+      lanternCap.position.set(1.26, 0.34, 0.34);
+      shelfGroup.add(lanternCap);
+
+      const stool = new THREE.Group();
+      stool.position.set(-0.62, 0, 0.72);
+      const stepTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.32), richWoodMat);
+      stepTop.position.y = 0.38;
+      stool.add(stepTop);
+      const stepMid = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.18), richWoodMat);
+      stepMid.position.set(0, 0.19, 0.12);
+      stool.add(stepMid);
+      for (const sx of [-0.16, 0.16]) {
+        for (const sz of [-0.11, 0.11]) {
+          const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.04), darkWoodMat);
+          sLeg.position.set(sx, 0.19, sz);
+          stool.add(sLeg);
+        }
+      }
+      shelfGroup.add(stool);
+
+      // ================= ZONE 2: 右上 Red Photo Wall =================
+      const photoGroup = new THREE.Group();
+      photoGroup.position.set(2.55, 1.68, -2.88);
+      room.add(photoGroup);
+
+      const corkBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(2.94, 1.38, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x332828, roughness: 0.92 })
+      );
+      photoGroup.add(corkBoard);
+      const boardFrame = new THREE.Mesh(new THREE.BoxGeometry(3.08, 1.52, 0.05), darkWoodMat);
+      boardFrame.position.z = -0.02;
+      photoGroup.add(boardFrame);
+
+      // 顶部画廊铜灯条
+      const galleryBar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.14), bronzeMat);
+      galleryBar.position.set(0, 0.82, 0.08);
+      photoGroup.add(galleryBar);
+
+      const stringBar = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.016, 0.02), crimsonMat);
+      stringBar.position.set(0, 0.39, 0.05);
+      photoGroup.add(stringBar);
+
+      const photoAngles = [-0.06, 0.05, -0.04, 0.06];
+      for (let i = 0; i < 4; i++) {
+        const px = -0.96 + i * 0.64;
+        const pCard = new THREE.Group();
+        pCard.position.set(px, -0.02, 0.065);
+        pCard.rotation.z = photoAngles[i];
+        const paper = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.66, 0.02), paperMat);
+        pCard.add(paper);
+        const pic = new THREE.Mesh(
+          new THREE.BoxGeometry(0.41, 0.42, 0.026),
+          new THREE.MeshStandardMaterial({ map: makePhotoThumbTexture(i), roughness: 0.68 })
+        );
+        pic.position.y = 0.06;
+        pCard.add(pic);
+        const redEdge = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.03, 0.027), crimsonMat);
+        redEdge.position.y = 0.315;
+        pCard.add(redEdge);
+        const pin = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), bronzeMat);
+        pin.position.set(0, 0.34, 0.03);
+        pCard.add(pin);
+        photoGroup.add(pCard);
+      }
+
+      // ================= CENTER: The Locked Red Cabinet (3-Digit Rotary Seal Lock) =================
+      const cabGroup = new THREE.Group();
+      cabGroup.position.set(0, 0, -0.45);
+      room.add(cabGroup);
+
+      const cabBody = new THREE.Mesh(new THREE.BoxGeometry(1.78, 2.15, 0.86), richWoodMat);
+      cabBody.position.y = 1.075;
+      cabBody.castShadow = true;
+      cabBody.receiveShadow = true;
+      cabGroup.add(cabBody);
+
+      const cabTop = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.12, 0.98), darkWoodMat);
+      cabTop.position.y = 2.18;
+      cabGroup.add(cabTop);
+
+      const cabBase = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.1, 0.92), darkWoodMat);
+      cabBase.position.y = 0.05;
+      cabGroup.add(cabBase);
+
+      // 双门细木框线条与中缝
+      for (const dx of [-0.42, 0.42]) {
+        const doorInset = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.82, 0.025), darkWoodMat);
+        doorInset.position.set(dx, 1.09, 0.43);
+        cabGroup.add(doorInset);
+      }
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.95, 0.035), new THREE.MeshStandardMaterial({ color: 0x160d0b }));
+      seam.position.set(0, 1.08, 0.435);
+      cabGroup.add(seam);
+
+      // 横向暗红封条与米白丝带背景（贴合概念图 01 & 04）
+      const redStrap = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.15, 0.036), crimsonMat);
+      redStrap.position.set(0, 1.15, 0.44);
+      cabGroup.add(redStrap);
+
+      const ribbonTailL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.022), ivoryRibbonMat);
+      ribbonTailL.position.set(-0.34, 1.0, 0.455);
+      ribbonTailL.rotation.z = -0.34;
+      cabGroup.add(ribbonTailL);
+      const ribbonTailR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.022), ivoryRibbonMat);
+      ribbonTailR.position.set(-0.14, 1.0, 0.455);
+      ribbonTailR.rotation.z = 0.34;
+      cabGroup.add(ribbonTailR);
+
+      // 立体红火漆圆印章 + 呼吸微光环
+      const waxSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.168, 0.052, 24), waxSealMat);
+      waxSeal.rotation.x = Math.PI / 2;
+      waxSeal.position.set(-0.24, 1.15, 0.472);
+      cabGroup.add(waxSeal);
+
+      const waxInnerRim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 10, 24), new THREE.MeshStandardMaterial({ color: 0xd84c4f, emissive: 0x6b1116 }));
+      waxInnerRim.position.set(-0.24, 1.15, 0.502);
+      cabGroup.add(waxInnerRim);
+
+      const waxPulseRingMat = new THREE.MeshBasicMaterial({ color: 0xff625e, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const waxPulseRing = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.195, 32), waxPulseRingMat);
+      waxPulseRing.position.set(-0.24, 1.15, 0.504);
+      cabGroup.add(waxPulseRing);
+
+      // 古铜 3 位数机械滚轮密码锁（带 0-9 刻字纹理 & 动画交互）
+      const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.31, 0.052), bronzeMat);
+      lockPlate.position.set(0.19, 1.15, 0.468);
+      cabGroup.add(lockPlate);
+
+      const lockRecess = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.19, 0.022), darkBronzeMat);
+      lockRecess.position.set(0.19, 1.15, 0.488);
+      cabGroup.add(lockRecess);
+
+      // 面板四角铜铆钉与左右对齐刻痕
+      [[-0.22, 0.115], [0.22, 0.115], [-0.22, -0.115], [0.22, -0.115]].forEach(([rx, ry]) => {
+        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), darkBronzeMat);
+        rivet.position.set(0.19 + rx, 1.15 + ry, 0.498);
+        cabGroup.add(rivet);
+      });
+      const tickMat = new THREE.MeshStandardMaterial({ color: 0xe66a64, emissive: 0x9e1c20 });
+      for (const tx of [-0.225, 0.225]) {
+        const tick = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.012, 0.012), tickMat);
+        tick.position.set(0.19 + tx, 1.15, 0.502);
+        cabGroup.add(tick);
+      }
+
+      // 3 个独立可旋转黄铜数字滚轮（默认停在非剧透 0-0-0）
+      const dialTex = makeDialTexture();
+      const dialSideMat = new THREE.MeshStandardMaterial({ map: dialTex, metalness: 0.52, roughness: 0.36 });
+      const dialCapMat = new THREE.MeshStandardMaterial({ color: 0x5c4325, metalness: 0.65, roughness: 0.4 });
+      const lockDials = [];
+      for (let d = -1; d <= 1; d++) {
+        const pivot = new THREE.Group();
+        pivot.position.set(0.19 + d * 0.125, 1.15, 0.488);
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.072, 0.072, 0.078, 24),
+          [dialSideMat, dialCapMat, dialCapMat]
+        );
+        cyl.rotation.z = -Math.PI / 2;
+        pivot.add(cyl);
+        cabGroup.add(pivot);
+        lockDials.push(pivot);
+      }
+
+      // 柜门右上贴着的提示信封
+      const envMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.38, 0.025),
+        new THREE.MeshStandardMaterial({ map: makeEnvelopeTexture(), roughness: 0.85 })
+      );
+      envMesh.position.set(0.46, 1.68, 0.448);
+      cabGroup.add(envMesh);
+
+      // ================= ZONE 3: 左下 Study Table with Red Notes =================
+      const tableGroup = new THREE.Group();
+      tableGroup.position.set(-2.75, 0, 1.55);
+      room.add(tableGroup);
+
+      const tabletop = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.1, 1.16), richWoodMat);
+      tabletop.position.y = 0.78;
+      tabletop.castShadow = true;
+      tabletop.receiveShadow = true;
+      tableGroup.add(tabletop);
+
+      for (const lx of [-0.92, 0.92]) {
+        for (const lz of [-0.46, 0.46]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.76, 0.09), darkWoodMat);
+          leg.position.set(lx, 0.38, lz);
+          tableGroup.add(leg);
+        }
+      }
+
+      // 书桌前配套暗木靠背椅
+      const chair = new THREE.Group();
+      chair.position.set(0.12, 0, 0.72);
+      chair.rotation.y = -0.18;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.48), richWoodMat);
+      seat.position.y = 0.46;
+      chair.add(seat);
+      const backRest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.46, 0.05), darkWoodMat);
+      backRest.position.set(0, 0.72, 0.21);
+      chair.add(backRest);
+      for (const cx of [-0.21, 0.21]) {
+        for (const cz of [-0.19, 0.19]) {
+          const cLeg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.46, 0.05), darkWoodMat);
+          cLeg.position.set(cx, 0.23, cz);
+          chair.add(cLeg);
+        }
+      }
+      tableGroup.add(chair);
+
+      // 桌上红色字条、计算纸与铅笔
+      const noteSpecs = [
+        { x: -0.25, z: 0.12, w: 0.36, h: 0.26, rot: 0.15, mat: crimsonMat },
+        { x: 0.22, z: -0.06, w: 0.40, h: 0.28, rot: -0.18, mat: paperMat },
+        { x: 0.42, z: 0.26, w: 0.28, h: 0.22, rot: 0.28, mat: crimsonMat }
+      ];
+      noteSpecs.forEach((n) => {
+        const slip = new THREE.Mesh(new THREE.BoxGeometry(n.w, 0.014, n.h), n.mat);
+        slip.position.set(n.x, 0.84, n.z);
+        slip.rotation.y = n.rot;
+        tableGroup.add(slip);
+      });
+      const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.32, 8), bronzeMat);
+      pencil.rotation.z = Math.PI / 2;
+      pencil.rotation.y = 0.5;
+      pencil.position.set(0.02, 0.845, 0.28);
+      tableGroup.add(pencil);
+
+      // 复古暗红台灯
+      const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.05, 14), bronzeMat);
+      lampBase.position.set(-0.72, 0.85, -0.3);
+      tableGroup.add(lampBase);
+      const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 10), bronzeMat);
+      lampStem.position.set(-0.72, 1.06, -0.3);
+      tableGroup.add(lampStem);
+      const lampShade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.19, 0.2, 16),
+        new THREE.MeshStandardMaterial({ color: 0xb53236, emissive: 0x5c1114, roughness: 0.5 })
+      );
+      lampShade.position.set(-0.72, 1.28, -0.3);
+      tableGroup.add(lampShade);
+
+      // ================= ZONE 4: 右下 Exit Door & Real 3-Hand Countdown Clock =================
+      const exitGroup = new THREE.Group();
+      exitGroup.position.set(4.36, 0, 1.55);
+      room.add(exitGroup);
+
+      const doorGlowFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 2.38, 1.28),
+        new THREE.MeshStandardMaterial({ color: 0xd43b3e, emissive: 0x8f181c })
+      );
+      doorGlowFrame.position.set(0.02, 1.19, 0);
+      exitGroup.add(doorGlowFrame);
+
+      const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.26, 1.14), darkWoodMat);
+      exitDoor.position.set(-0.02, 1.13, 0);
+      exitGroup.add(exitDoor);
+
+      const doorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), bronzeMat);
+      doorKnob.position.set(-0.1, 1.05, -0.4);
+      exitGroup.add(doorKnob);
+
+      // 门旁两块 QR 展牌示意（呼应 60×90 平面蓝图）
+      const qr1Plaque = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.34, 0.26),
+        new THREE.MeshStandardMaterial({ map: makeMiniQrPlaqueTexture("QR 1"), roughness: 0.82 })
+      );
+      qr1Plaque.position.set(-0.02, 1.32, -0.92);
+      exitGroup.add(qr1Plaque);
+
+      const qr2Plaque = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.34, 0.26),
+        new THREE.MeshStandardMaterial({ map: makeMiniQrPlaqueTexture("QR 2"), roughness: 0.82 })
+      );
+      qr2Plaque.position.set(-0.02, 1.32, -1.26);
+      exitGroup.add(qr2Plaque);
+
+      // 真实三针复古倒数挂钟（时针 + 分针 + 走动秒针）
+      const clockGroup = new THREE.Group();
+      clockGroup.position.set(-0.04, 1.98, -1.08);
+      clockGroup.rotation.y = -Math.PI / 2;
+      exitGroup.add(clockGroup);
+
+      const clockRim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.07, 28), bronzeMat);
+      clockRim.rotation.x = Math.PI / 2;
+      clockGroup.add(clockRim);
+
+      const clockFaceMat = new THREE.MeshStandardMaterial({ map: makeClockFaceTexture(), roughness: 0.78 });
+      const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.305, 32), clockFaceMat);
+      clockFace.position.z = 0.038;
+      clockGroup.add(clockFace);
+
+      const handDarkMat = new THREE.MeshStandardMaterial({ color: 0x221714, metalness: 0.35, roughness: 0.45 });
+      const secondHandMat = new THREE.MeshStandardMaterial({ color: 0xc92a2e, emissive: 0x5c0f12, roughness: 0.35 });
+
+      // 时针（围绕中心真实旋转）
+      const hourPivot = new THREE.Group();
+      hourPivot.position.z = 0.044;
+      const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.145, 0.01), handDarkMat);
+      hourHand.position.y = 0.062;
+      hourPivot.add(hourHand);
+      clockGroup.add(hourPivot);
+
+      // 分针
+      const minutePivot = new THREE.Group();
+      minutePivot.position.z = 0.052;
+      const minuteHand = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.215, 0.01), handDarkMat);
+      minuteHand.position.y = 0.095;
+      minutePivot.add(minuteHand);
+      clockGroup.add(minutePivot);
+
+      // 秒针（带尾部配重）
+      const secondPivot = new THREE.Group();
+      secondPivot.position.z = 0.06;
+      const secondHand = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.255, 0.008), secondHandMat);
+      secondHand.position.y = 0.092;
+      secondPivot.add(secondHand);
+      clockGroup.add(secondPivot);
+
+      const centerPin = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.03, 14), bronzeMat);
+      centerPin.rotation.x = Math.PI / 2;
+      centerPin.position.z = 0.062;
+      clockGroup.add(centerPin);
+
+      // ================= 图书馆飘浮微尘光粒（Points 粒子系统） =================
+      const dustCount = 170;
+      const dustPositions = new Float32Array(dustCount * 3);
+      const dustColors = new Float32Array(dustCount * 3);
+      const dustMeta = [];
+      const dustPalette = [
+        new THREE.Color(0xf6e4c8),
+        new THREE.Color(0xe6be82),
+        new THREE.Color(0xe68c88)
+      ];
+      for (let i = 0; i < dustCount; i++) {
+        const bx = (Math.random() - 0.5) * 8.2;
+        const by = 0.25 + Math.random() * 2.75;
+        const bz = (Math.random() - 0.5) * 5.3;
+        dustPositions[i * 3] = bx;
+        dustPositions[i * 3 + 1] = by;
+        dustPositions[i * 3 + 2] = bz;
+        const c = dustPalette[i % dustPalette.length];
+        dustColors[i * 3] = c.r;
+        dustColors[i * 3 + 1] = c.g;
+        dustColors[i * 3 + 2] = c.b;
+        dustMeta.push({
+          bx, by, bz,
+          speedY: 0.035 + Math.random() * 0.055,
+          ampX: 0.08 + Math.random() * 0.14,
+          ampZ: 0.08 + Math.random() * 0.14,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+      dustGeo.setAttribute("color", new THREE.BufferAttribute(dustColors, 3));
+      const dustMat = new THREE.PointsMaterial({
+        size: 0.14,
+        map: makeDustSpriteTexture(),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.68,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      room.add(dustPoints);
+
+      // ================= 5 大区域悬浮微红发光定位信标（Zone Beacons） =================
+      const beaconSpecs = [
+        { key: "bookshelf", label: "1", pos: [-3.05, 2.95, -2.18] },
+        { key: "photowall", label: "2", pos: [2.55, 2.74, -2.54] },
+        { key: "cabinet",   label: "3", pos: [0.0, 2.72, -0.45] },
+        { key: "table",     label: "4", pos: [-2.72, 1.98, 1.55] },
+        { key: "exit",      label: "5", pos: [3.95, 2.86, 1.52] }
+      ];
+      const beacons = {};
+      const beaconHitTargets = [];
+
+      beaconSpecs.forEach((spec, idx) => {
+        const g = new THREE.Group();
+        g.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+
+        const crystalMat = new THREE.MeshStandardMaterial({
+          color: 0xe85658,
+          emissive: 0xa61d22,
+          emissiveIntensity: 0.85,
+          roughness: 0.25,
+          metalness: 0.2,
+          transparent: true,
+          opacity: 0.92
+        });
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 0), crystalMat);
+        g.add(crystal);
+
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: 0xe87b74,
+          transparent: true,
+          opacity: 0.55
+        });
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.013, 10, 28), haloMat);
+        halo.rotation.x = Math.PI * 0.42;
+        g.add(halo);
+
+        const pulseRingMat = new THREE.MeshBasicMaterial({
+          color: 0xff6e68,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide
+        });
+        const pulseRing = new THREE.Mesh(new THREE.RingGeometry(0.19, 0.23, 28), pulseRingMat);
+        pulseRing.rotation.x = -Math.PI / 2;
+        g.add(pulseRing);
+
+        const stemMat = new THREE.MeshBasicMaterial({
+          color: 0xd9484b,
+          transparent: true,
+          opacity: 0.28
+        });
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.002, 0.36, 8), stemMat);
+        stem.position.y = -0.26;
+        g.add(stem);
+
+        const spriteMat = new THREE.SpriteMaterial({
+          map: makeBeaconBadgeTexture(spec.label),
+          transparent: true,
+          depthTest: false
+        });
+        const sprite = new THREE.Sprite(spriteMat);
+        sprite.position.y = 0.29;
+        sprite.scale.set(0.36, 0.36, 1);
+        g.add(sprite);
+
+        // 点击检测碰撞体
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.34, 10, 10),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.userData.zoneKey = spec.key;
+        g.add(hitMesh);
+        beaconHitTargets.push(hitMesh);
+
+        room.add(g);
+        beacons[spec.key] = {
+          group: g,
+          baseY: spec.pos[1],
+          phase: idx * 1.15,
+          crystal,
+          crystalMat,
+          halo,
+          haloMat,
+          pulseRing,
+          pulseRingMat,
+          stemMat,
+          sprite
+        };
+      });
+
+      // ================= 三位数机械锁非剧透演示动画控制器 =================
+      const lockDemoBtn = document.getElementById("lockPreviewBtn");
+      const lockDemo = {
+        active: false,
+        startTime: 0,
+        duration: 3.4,
+        // 每个拨轮旋转整圈数（2, 3, 4 整圈 -> 最终必然回到非剧透 0-0-0！）
+        turns: [2, 3, 4],
+        delays: [0.22, 0.46, 0.72],
+        spinDur: [1.55, 1.75, 1.95]
+      };
+
+      function easeOutBackGentle(x) {
+        const c1 = 1.15;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      }
+
+      function startLockDemo() {
+        const z = ZONES.lockdemo;
+        goal.theta = z.theta;
+        goal.phi = z.phi;
+        goal.radius = z.radius;
+        goal.tx = z.target[0];
+        goal.ty = z.target[1];
+        goal.tz = z.target[2];
+        setAutoRotate(false);
+        updateZoneText("lockdemo");
+
+        lockDemo.active = true;
+        lockDemo.startTime = clock.getElapsedTime();
+        if (lockDemoBtn) {
+          lockDemoBtn.classList.add("is-running");
+          lockDemoBtn.textContent = "⚙ Cycling 3-Digit Brass Dials…";
+        }
+      }
+
+      function stopLockDemoUi() {
+        if (!lockDemo.active) return;
+        lockDemo.active = false;
+        lockDials.forEach((p) => { p.rotation.x = 0; });
+        if (lockDemoBtn) {
+          lockDemoBtn.classList.remove("is-running");
+          lockDemoBtn.textContent = "⚙ Preview 3-Digit Lock Mechanism";
+        }
+      }
+
+      if (lockDemoBtn) {
+        lockDemoBtn.addEventListener("click", startLockDemo);
+      }
+
+      // ================= 丝滑球坐标摄像机控制器（鼠标 + 触控 + 信标点击） =================
+      let cur = {
+        theta: ZONES.overview.theta,
+        phi: ZONES.overview.phi,
+        radius: ZONES.overview.radius,
+        tx: ZONES.overview.target[0],
+        ty: ZONES.overview.target[1],
+        tz: ZONES.overview.target[2]
+      };
+      let goal = { ...cur };
+      let autoRotate = true;
+      let dragging = false;
+      let downX = 0, downY = 0;
+      let lastX = 0, lastY = 0;
+      let pinchDist = null;
+
+      const autoRotateBtn = document.getElementById("autoRotateBtn");
+      function setAutoRotate(val) {
+        autoRotate = val;
+        if (autoRotateBtn) {
+          autoRotateBtn.textContent = val ? "⟳ Auto-Rotate: ON" : "⟳ Auto-Rotate: OFF";
+        }
+      }
+      if (autoRotateBtn) {
+        autoRotateBtn.addEventListener("click", () => setAutoRotate(!autoRotate));
+      }
+
+      function focusZone(key) {
+        if (key === "lock" || key === "lockdemo") {
+          startLockDemo();
+          return;
+        }
+        stopLockDemoUi();
+        const z = ZONES[key] || ZONES.overview;
+        goal.theta = z.theta;
+        goal.phi = z.phi;
+        goal.radius = z.radius;
+        goal.tx = z.target[0];
+        goal.ty = z.target[1];
+        goal.tz = z.target[2];
+        setAutoRotate(key === "overview");
+        updateZoneText(key);
+      }
+
+      sceneController = { focusZone, startLockDemo };
+
+      document.querySelectorAll(".zone-btn").forEach((btn) => {
+        btn.addEventListener("click", () => focusZone(btn.dataset.zone));
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+      const el = renderer.domElement;
+
+      el.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        setAutoRotate(false);
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        goal.theta -= dx * 0.008;
+        goal.phi = Math.max(0.05, Math.min(1.48, goal.phi - dy * 0.007));
+      });
+
+      el.addEventListener("pointerup", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (moved < 7) {
+          const rect = el.getBoundingClientRect();
+          pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNdc, camera);
+          const hits = raycaster.intersectObjects(beaconHitTargets, false);
+          if (hits.length > 0 && hits[0].object.userData.zoneKey) {
+            focusZone(hits[0].object.userData.zoneKey);
+          }
+        }
+      });
+
+      el.addEventListener("pointercancel", () => { dragging = false; });
+
+      el.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        goal.radius = Math.max(1.75, Math.min(14.5, goal.radius + e.deltaY * 0.008));
+      }, { passive: false });
+
+      el.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2) {
+          const d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (pinchDist !== null) {
+            goal.radius = Math.max(1.75, Math.min(14.5, goal.radius - (d - pinchDist) * 0.025));
+          }
+          pinchDist = d;
+        }
+      }, { passive: true });
+      el.addEventListener("touchend", () => { pinchDist = null; });
+
+      window.addEventListener("resize", () => {
+        if (!wrap.clientWidth || !wrap.clientHeight) return;
+        camera.aspect = wrap.clientWidth / wrap.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      });
+
+      // 支持从主页深链接聚焦指定区域（例如 #zone=bookshelf）
+      applyInitialHash();
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (autoRotate) goal.theta += 0.002;
+
+        // 摄像机平滑缓动
+        const k = 0.082;
+        cur.theta += (goal.theta - cur.theta) * k;
+        cur.phi += (goal.phi - cur.phi) * k;
+        cur.radius += (goal.radius - cur.radius) * k;
+        cur.tx += (goal.tx - cur.tx) * k;
+        cur.ty += (goal.ty - cur.ty) * k;
+        cur.tz += (goal.tz - cur.tz) * k;
+
+        camera.position.set(
+          cur.tx + cur.radius * Math.sin(cur.phi) * Math.sin(cur.theta),
+          cur.ty + cur.radius * Math.cos(cur.phi),
+          cur.tz + cur.radius * Math.sin(cur.phi) * Math.cos(cur.theta)
+        );
+        camera.lookAt(cur.tx, cur.ty, cur.tz);
+
+        // 氛围灯光微妙呼吸与提灯暖光摇曳
+        cabinetGlow.intensity = 1.25 + Math.sin(t * 2.1) * 0.24;
+        exitGlow.intensity = 1.02 + Math.sin(t * 1.6 + 1.2) * 0.22;
+        shelfLamp.intensity = 1.0 + Math.sin(t * 5.2) * 0.06 + Math.sin(t * 8.7) * 0.03;
+
+        // 真实挂钟三针走动（实时本地时间同步 + 机械跳秒阻尼感）
+        const now = new Date();
+        const secRaw = now.getSeconds();
+        const msFrac = now.getMilliseconds() / 1000;
+        // 轻微机械秒针步进弹性
+        const tickEase = msFrac < 0.14 ? Math.sin((msFrac / 0.14) * Math.PI * 0.5) : 1;
+        const smoothSec = secRaw + tickEase * 0.06;
+        const mins = now.getMinutes() + secRaw / 60;
+        const hrs = (now.getHours() % 12) + mins / 60;
+        secondPivot.rotation.z = -(smoothSec / 60) * Math.PI * 2;
+        minutePivot.rotation.z = -(mins / 60) * Math.PI * 2;
+        hourPivot.rotation.z = -(hrs / 12) * Math.PI * 2;
+
+        // 图书馆缓慢飘浮微尘光粒
+        const posArr = dustGeo.attributes.position.array;
+        for (let i = 0; i < dustCount; i++) {
+          const m = dustMeta[i];
+          const ySpan = 2.85;
+          const yCur = 0.22 + ((m.by - 0.22 + t * m.speedY) % ySpan);
+          posArr[i * 3] = m.bx + Math.sin(t * 0.45 + m.phase) * m.ampX;
+          posArr[i * 3 + 1] = yCur;
+          posArr[i * 3 + 2] = m.bz + Math.cos(t * 0.38 + m.phase * 1.3) * m.ampZ;
+        }
+        dustGeo.attributes.position.needsUpdate = true;
+
+        // 5 大区域悬浮发光信标脉冲与高亮
+        Object.keys(beacons).forEach((key) => {
+          const b = beacons[key];
+          const isSelected = activeZoneKey === key;
+          const bob = Math.sin(t * 2.2 + b.phase) * 0.075;
+          b.group.position.y = b.baseY + bob;
+          b.crystal.rotation.y = t * (isSelected ? 1.8 : 0.75) + b.phase;
+          b.halo.rotation.z = -t * (isSelected ? 1.5 : 0.55);
+
+          const targetScale = isSelected ? 1.28 + Math.sin(t * 4.5) * 0.08 : 0.92;
+          const curS = b.crystal.scale.x;
+          const nextS = curS + (targetScale - curS) * 0.12;
+          b.crystal.scale.setScalar(nextS);
+          b.halo.scale.setScalar(isSelected ? 1.22 : 0.92);
+
+          b.crystalMat.emissiveIntensity = isSelected ? (1.45 + Math.sin(t * 5.2) * 0.45) : 0.65;
+          b.haloMat.opacity = isSelected ? 0.9 : 0.36;
+          b.stemMat.opacity = isSelected ? 0.55 : 0.18;
+
+          if (isSelected) {
+            const p = (t * 0.95) % 1;
+            b.pulseRing.scale.setScalar(0.95 + p * 1.45);
+            b.pulseRingMat.opacity = (1 - p) * 0.7;
+          } else {
+            b.pulseRingMat.opacity = 0;
+          }
+        });
+
+        // 3 位数机械密码锁演示动效（滚轮平滑旋停至非剧透 0-0-0 + 火漆红光脉动）
+        if (lockDemo.active) {
+          const elapsed = t - lockDemo.startTime;
+          for (let i = 0; i < 3; i++) {
+            const local = (elapsed - lockDemo.delays[i]) / lockDemo.spinDur[i];
+            if (local <= 0) {
+              lockDials[i].rotation.x = 0;
+            } else if (local >= 1) {
+              lockDials[i].rotation.x = 0;
+            } else {
+              const prog = easeOutBackGentle(local);
+              lockDials[i].rotation.x = -prog * lockDemo.turns[i] * Math.PI * 2;
+            }
+          }
+          const glowWave = Math.sin(Math.min(elapsed / lockDemo.duration, 1) * Math.PI);
+          lockMechLight.intensity = 0.35 + glowWave * 2.15;
+          waxSealMat.emissiveIntensity = 0.75 + glowWave * 1.65;
+
+          const rp = (elapsed * 1.15) % 1;
+          waxPulseRing.scale.setScalar(0.9 + rp * 1.35);
+          waxPulseRingMat.opacity = (1 - rp) * 0.65 * glowWave;
+
+          if (elapsed >= lockDemo.duration) {
+            lockDemo.active = false;
+            lockDials.forEach((p) => { p.rotation.x = 0; });
+            lockMechLight.intensity = 0.45;
+            waxSealMat.emissiveIntensity = 0.95;
+            waxPulseRingMat.opacity = 0;
+            if (lockDemoBtn) {
+              lockDemoBtn.classList.remove("is-running");
+              lockDemoBtn.textContent = "⚙ Replay 3-Digit Lock Mechanism";
+            }
+          }
+        } else {
+          lockMechLight.intensity += (0.28 - lockMechLight.intensity) * 0.06;
+          waxSealMat.emissiveIntensity += (0.72 - waxSealMat.emissiveIntensity) * 0.06;
+          waxPulseRingMat.opacity *= 0.88;
+        }
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    (function loadThree() {
+      const urls = [
+        "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+        "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+        "https://unpkg.com/three@0.128.0/build/three.min.js"
+      ];
+      let idx = 0;
+      function next() {
+        if (idx >= urls.length) {
+          initFallback2D();
+          return;
+        }
+        const s = document.createElement("script");
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            s.onerror = s.onload = null;
+            next();
+          }
+        }, 7000);
+        s.src = urls[idx++];
+        s.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (window.THREE) {
+            try { init3DRoom(); } catch (err) { initFallback2D(); }
+          } else {
+            next();
+          }
+        };
+        s.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          next();
+        };
+        document.head.appendChild(s);
+      }
+      next();
+    })();
+
+    // ================= 高清画廊全屏灯箱（支持 Prev/Next 连续翻看与手势） =================
+    const artCards = Array.from(document.querySelectorAll(".art-card"));
+    const lightbox = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lightboxImg");
+    const lbTitle = document.getElementById("lightboxTitle");
+    const lbDesc = document.getElementById("lightboxDesc");
+    const lbCounter = document.getElementById("lightboxCounter");
+    const lbZone = document.getElementById("lightboxZone");
+    let currentArtIndex = 0;
+
+    function renderLightbox(index) {
+      const total = artCards.length;
+      currentArtIndex = ((index % total) + total) % total;
+      const card = artCards[currentArtIndex];
+      lbImg.src = card.dataset.full;
+      lbImg.alt = card.dataset.title;
+      lbTitle.textContent = card.dataset.title;
+      lbDesc.textContent = card.dataset.desc;
+      lbZone.textContent = card.dataset.zone;
+      lbCounter.textContent = `${currentArtIndex + 1} / ${total}`;
+    }
+
+    function openLightbox(index) {
+      renderLightbox(index);
+      lightbox.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function stepLightbox(delta) {
+      renderLightbox(currentArtIndex + delta);
+    }
+
+    artCards.forEach((card, idx) => {
+      card.addEventListener("click", () => openLightbox(idx));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openLightbox(idx);
+        }
+      });
+    });
+
+    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+    document.getElementById("lightboxPrev").addEventListener("click", (e) => { e.stopPropagation(); stepLightbox(-1); });
+    document.getElementById("lightboxNext").addEventListener("click", (e) => { e.stopPropagation(); stepLightbox(1); });
+    document.getElementById("lightboxPrevMob").addEventListener("click", (e) => { e.stopPropagation(); stepLightbox(-1); });
+    document.getElementById("lightboxNextMob").addEventListener("click", (e) => { e.stopPropagation(); stepLightbox(1); });
+
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") stepLightbox(-1);
+      else if (e.key === "ArrowRight") stepLightbox(1);
+    });
+
+    // 移动端灯箱左右滑动切换
+    let lbTouchStartX = null;
+    lightbox.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) lbTouchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    lightbox.addEventListener("touchend", (e) => {
+      if (lbTouchStartX === null || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - lbTouchStartX;
+      lbTouchStartX = null;
+      if (Math.abs(dx) > 45) {
+        stepLightbox(dx > 0 ? -1 : 1);
+      }
+    }, { passive: true });
+
+    // 深链接支持：#zone=... 或 #art=0..4
+    function applyInitialHash() {
+      const h = (window.location.hash || "").replace(/^#/, "");
+      if (!h) return;
+      if (h.startsWith("zone=")) {
+        const key = h.slice(5);
+        if (ZONES[key] && sceneController) {
+          sceneController.focusZone(key);
+        }
+      } else if (h.startsWith("art=")) {
+        const idx = parseInt(h.slice(4), 10);
+        if (!Number.isNaN(idx) && idx >= 0 && idx < artCards.length) {
+          const gal = document.getElementById("gallery");
+          if (gal) gal.scrollIntoView({ behavior: "smooth" });
+          openLightbox(idx);
+        }
+      }
+    }
+    if ((window.location.hash || "").startsWith("#art=")) {
+      applyInitialHash();
+    }
+  </script>
+</body>
+</html>

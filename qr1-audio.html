@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Code 1 · Music &amp; Narrator Audio — The Red Memory Capsule</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%239e2428' stroke='%23c59b5f' stroke-width='4'/><circle cx='32' cy='32' r='10' fill='%23efe6d6'/></svg>" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    /* QR Code 1 专属精修样式（完全兼容并复用 style.css 变量与类名） */
+    .top-tools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 720px) {
+      .top-tools {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .panel-card {
+      min-width: 0;
+    }
+
+    .panel-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head-title {
+      font-size: 17px;
+      color: var(--ink-light);
+    }
+
+    /* 实时音频频谱可视化画布卡片 */
+    .visualizer-card {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 14px 16px 12px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(165deg, rgba(40, 20, 22, 0.92), rgba(17, 14, 15, 0.98));
+      border: 1px solid var(--border-crimson);
+      box-shadow: var(--shadow-card), inset 0 0 28px rgba(158, 36, 40, 0.16);
+      overflow: hidden;
+    }
+
+    .viz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .viz-now-playing {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-light);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .viz-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #776964;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .viz-status-dot.active {
+      background: var(--crimson-bright);
+      box-shadow: 0 0 10px var(--crimson-bright);
+      animation: pulseGlow 1.4s ease-in-out infinite;
+    }
+
+    .viz-track-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .viz-mode-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(197, 155, 95, 0.14);
+      border: 1px solid rgba(197, 155, 95, 0.35);
+      color: #e4c794;
+      white-space: nowrap;
+    }
+
+    .viz-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 92px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 85%, rgba(158, 36, 40, 0.18), rgba(11, 9, 10, 0.92) 72%);
+      border: 1px solid rgba(236, 224, 206, 0.09);
+      overflow: hidden;
+    }
+
+    #spectrumCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viz-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+
+    /* 20 分钟倒计时器增强 */
+    .timer-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .timer-card.urgent-card {
+      border-color: var(--crimson-bright);
+      box-shadow: var(--shadow-card), 0 0 28px rgba(212, 77, 78, 0.28);
+    }
+
+    .timer-card.expired-card {
+      border-color: #ff6b6b;
+      background: linear-gradient(160deg, rgba(84, 22, 26, 0.85), rgba(26, 17, 18, 0.97));
+      box-shadow: var(--shadow-card), 0 0 34px rgba(255, 107, 107, 0.32);
+    }
+
+    .timer-display {
+      font-family: "Courier New", Consolas, monospace;
+      font-size: clamp(36px, 9vw, 46px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #f4d6cf;
+      text-shadow: 0 0 22px rgba(212, 77, 78, 0.55);
+      margin: 8px 0 6px;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .timer-display.urgent {
+      color: #ff7878;
+      animation: pulseGlow 1s ease-in-out infinite;
+    }
+
+    .timer-display.expired {
+      color: #ff5b5b;
+      text-shadow: 0 0 28px rgba(255, 91, 91, 0.85);
+    }
+
+    .timer-progress-track {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(236, 224, 206, 0.10);
+      overflow: hidden;
+      margin: 4px 0 8px;
+    }
+
+    .timer-progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--bronze), var(--crimson-bright));
+      transition: width 0.4s linear, background 0.3s ease;
+    }
+
+    .timer-progress-fill.urgent {
+      background: linear-gradient(90deg, #b8292e, #ff6b6b);
+    }
+
+    .timer-status-line {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+
+    .timer-status-line.urgent-text {
+      color: #ff9f9b;
+      font-weight: 600;
+    }
+
+    .timer-controls, .bgm-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .timer-controls .btn {
+      flex: 1 1 78px;
+      white-space: nowrap;
+      padding: 6px 10px;
+    }
+
+    @media (max-width: 480px) {
+      .timer-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .timer-controls .btn {
+        width: 100%;
+      }
+    }
+
+    .timeout-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(212, 77, 78, 0.22);
+      border: 1px solid rgba(255, 118, 118, 0.55);
+      text-align: center;
+      font-size: 12.5px;
+      color: #ffe3e0;
+    }
+
+    .timeout-banner.visible {
+      display: block;
+    }
+
+    .timeout-banner .btn {
+      margin-top: 8px;
+      width: 100%;
+    }
+
+    /* 音频 EQ 律动微图标 */
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+      margin-left: 4px;
+    }
+
+    .eq-bars span {
+      width: 3px;
+      height: 4px;
+      border-radius: 2px;
+      background: #ffd7d3;
+      transition: height 0.2s ease;
+    }
+
+    .eq-bars.playing span:nth-child(1) { animation: eqBounce 0.78s infinite ease-in-out; }
+    .eq-bars.playing span:nth-child(2) { animation: eqBounce 0.58s 0.14s infinite ease-in-out; }
+    .eq-bars.playing span:nth-child(3) { animation: eqBounce 0.88s 0.28s infinite ease-in-out; }
+    .eq-bars.playing span:nth-child(4) { animation: eqBounce 0.66s 0.10s infinite ease-in-out; }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 16px; }
+    }
+
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .vol-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      accent-color: var(--crimson-bright);
+      cursor: pointer;
+    }
+
+    .bgm-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+
+    /* 团队提示使用记录器（Hint Tracker: 0/3 Used） */
+    .hint-tracker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(155deg, rgba(46, 24, 26, 0.84), rgba(24, 19, 20, 0.96));
+      border: 1px solid var(--border-crimson);
+      box-shadow: var(--shadow-card);
+    }
+
+    .hint-tracker-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .hint-tracker-count {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-light);
+    }
+
+    .hint-tracker-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .hint-seals {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wax-seal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-muted);
+      transition: all 0.22s ease;
+    }
+
+    .wax-seal-pill .wax-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      transition: all 0.22s ease;
+    }
+
+    .wax-seal-pill.used {
+      background: rgba(158, 36, 40, 0.34);
+      border-color: var(--crimson-bright);
+      color: #ffd8d4;
+      box-shadow: 0 0 14px rgba(186, 44, 48, 0.32);
+    }
+
+    .wax-seal-pill.used .wax-dot {
+      background: var(--crimson-bright);
+      box-shadow: 0 0 8px var(--crimson-bright);
+    }
+
+    .hint-tracker-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 音轨卡片升级 */
+    .track-card {
+      background: linear-gradient(180deg, rgba(38, 30, 31, 0.95), rgba(24, 20, 21, 0.97));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
+      min-width: 0;
+    }
+
+    .track-card.is-playing {
+      border-color: var(--crimson-bright);
+      box-shadow: 0 0 26px rgba(186, 44, 48, 0.32);
+    }
+
+    .track-card.timeout-highlight {
+      border-color: #ff6b6b;
+      box-shadow: 0 0 32px rgba(255, 107, 107, 0.42);
+      animation: timeoutCardPulse 1.6s ease-in-out 3;
+    }
+
+    @keyframes timeoutCardPulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.28); }
+      50% { box-shadow: 0 0 38px rgba(255, 107, 107, 0.65); }
+    }
+
+    .track-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .track-head-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-title {
+      margin: 0;
+      font-size: 16.5px;
+      color: var(--ink-light);
+      line-height: 1.35;
+      overflow-wrap: break-word;
+    }
+
+    .track-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .track-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .play-state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(236, 224, 206, 0.14);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .play-state-badge.state-playing {
+      background: rgba(212, 77, 78, 0.28);
+      border-color: var(--crimson-bright);
+      color: #ffe2df;
+    }
+
+    .play-state-badge.state-ended {
+      background: rgba(197, 155, 95, 0.20);
+      border-color: rgba(197, 155, 95, 0.48);
+      color: #f0d7a8;
+    }
+
+    /* 触控友好播控栏 */
+    .track-controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .track-play-btn {
+      min-height: 40px;
+      min-width: 108px;
+      padding: 6px 14px;
+      font-size: 13.5px;
+    }
+
+    .track-time-readout {
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 12.5px;
+      color: #e4c794;
+      background: rgba(197, 155, 95, 0.10);
+      border: 1px solid rgba(197, 155, 95, 0.24);
+      border-radius: 8px;
+      padding: 5px 9px;
+      white-space: nowrap;
+    }
+
+    .track-progress-mini {
+      flex: 1 1 120px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      min-width: 80px;
+    }
+
+    .track-progress-mini-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--bronze), var(--crimson-bright));
+      transition: width 0.18s linear;
+    }
+
+    .track-audio {
+      width: 100%;
+      max-width: 100%;
+      height: 40px;
+      border-radius: 8px;
+      margin-top: 2px;
+      display: block;
+      filter: sepia(18%) saturate(120%) hue-rotate(320deg) contrast(0.95);
+    }
+
+    /* 单条提示锁定/解锁状态 */
+    .hint-lock-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(158, 36, 40, 0.11);
+      border: 1px dashed var(--border-crimson);
+    }
+
+    .hint-lock-note {
+      font-size: 12.5px;
+      color: #e5bbb6;
+      flex: 1 1 180px;
+    }
+
+    .hint-player-area {
+      margin-top: 10px;
+    }
+
+    .hint-card.is-locked .hint-player-area {
+      display: none;
+    }
+
+    .hint-card.is-unlocked .hint-lock-bar {
+      background: rgba(197, 155, 95, 0.09);
+      border-style: solid;
+      border-color: rgba(197, 155, 95, 0.32);
+    }
+
+    /* 英文逐字稿折叠 */
+    details.transcript {
+      margin-top: 10px;
+      background: rgba(239, 230, 214, 0.05);
+      border: 1px solid rgba(239, 230, 214, 0.12);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    details.transcript summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e4b6ae;
+      user-select: none;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.transcript p {
+      margin: 10px 0 4px;
+      font-family: Georgia, serif;
+      font-size: 14px;
+      color: #e9dfd1;
+      line-height: 1.68;
+    }
+
+    /* 结局防剧透折叠 */
+    details.spoiler-group {
+      margin-top: 8px;
+      border: 1px dashed var(--border-crimson);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      background: rgba(158, 36, 40, 0.08);
+    }
+
+    details.spoiler-group > summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      color: #f2c0bc;
+      padding: 6px 0;
+      user-select: none;
+    }
+
+    .spoiler-inner {
+      margin-top: 12px;
+    }
+
+    /* 390px 手机端零横向溢出精细适配 */
+    @media (max-width: 480px) {
+      .page-shell {
+        padding: 14px 12px 44px;
+      }
+      .hero-header {
+        padding: 20px 14px 18px;
+      }
+      .panel-card,
+      .track-card,
+      .visualizer-card,
+      .hint-tracker-bar {
+        padding: 14px 12px;
+      }
+      .section-heading {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .track-head {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .track-badges {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .viz-canvas-wrap {
+        height: 78px;
+      }
+      .nav-pills {
+        gap: 8px;
+      }
+      .nav-pill {
+        padding: 7px 12px;
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero-header">
+      <div class="seal-badge"><span class="seal-dot"></span> QR Code 1 · Music &amp; Narrator Archive</div>
+      <h1 class="hero-title serif">The Red Memory Capsule</h1>
+      <p class="hero-subtitle">
+        Original old-library piano &amp; clock soundscape plus all six mastered British narrator voice recordings
+        (3-digit red seal edition).
+      </p>
+      <div class="nav-pills">
+        <a class="nav-pill" href="index.html">Overview</a>
+        <a class="nav-pill active" href="qr1-audio.html">QR Code 1 · Audio</a>
+        <a class="nav-pill" href="qr2-visuals.html">QR Code 2 · 3D &amp; Art</a>
+      </div>
+    </header>
+
+    <!-- 实时音频频谱可视化画布（Web Audio FFT + 优雅降级模拟律动） -->
+    <section class="visualizer-card" aria-label="Live Audio Spectrum Visualizer">
+      <div class="viz-header">
+        <div class="viz-now-playing">
+          <span id="vizDot" class="viz-status-dot" aria-hidden="true"></span>
+          <span id="vizTrackLabel" class="viz-track-label">Standby · Tap Ambient Loop or any Narrator Track</span>
+        </div>
+        <span id="vizModeChip" class="viz-mode-chip">Crimson Spectrum Ready</span>
+      </div>
+      <div class="viz-canvas-wrap">
+        <canvas id="spectrumCanvas" aria-hidden="true"></canvas>
+      </div>
+      <div class="viz-footer">
+        <span>Old Library Acoustic Monitor · Felt Piano · Wind · Grandfather Clock</span>
+        <span id="vizTimeSummary">Mastered 44.1 kHz Stereo</span>
+      </div>
+    </section>
+
+    <!-- 顶部双核控制面板：循环氛围背景音乐 + 20 分钟实战倒计时器 -->
+    <section class="top-tools">
+      <div class="panel-card crimson-accent" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div class="panel-head-row">
+            <strong class="serif panel-head-title">Ambient BGM Loop</strong>
+            <span class="section-tag">1:04 Seamless</span>
+          </div>
+          <p style="font-size:13px;color:var(--ink-muted);margin:8px 0 12px;">
+            Loop continuously while exploring the physical escape board. Automatically pauses whenever a narrator track begins.
+          </p>
+        </div>
+        <div>
+          <div class="bgm-controls">
+            <button id="bgmToggleBtn" class="btn btn-primary" type="button" style="width:100%;">
+              <span id="bgmBtnText">▶ Play Ambient Loop</span>
+              <span id="bgmEq" class="eq-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </span>
+            </button>
+          </div>
+          <div class="vol-row">
+            <span>Volume</span>
+            <input id="bgmVol" type="range" min="0" max="1" step="0.05" value="0.75" aria-label="Ambient BGM Volume" />
+            <span id="bgmVolVal" style="min-width:34px;text-align:right;">75%</span>
+          </div>
+          <div class="bgm-meta-row">
+            <span id="bgmStateLabel">Status: Standby</span>
+            <span id="bgmTimeLabel">0:00 / 1:04</span>
+          </div>
+          <audio id="bgmAudio" loop preload="metadata" src="assets/audio/bgm_library_loop.mp3" data-title="Ambient BGM Loop (Piano · Wind · Clock)"></audio>
+        </div>
+      </div>
+
+      <div id="timerCard" class="panel-card timer-card">
+        <div>
+          <div class="panel-head-row">
+            <strong class="serif panel-head-title">Library Countdown Timer</strong>
+            <span id="timerRuleBadge" class="section-tag">20-Min Rule</span>
+          </div>
+          <div id="timerDisplay" class="timer-display" role="timer" aria-live="off">20:00</div>
+          <div class="timer-progress-track" aria-hidden="true">
+            <div id="timerProgressFill" class="timer-progress-fill"></div>
+          </div>
+          <div id="timerStatusLine" class="timer-status-line">Ready · 20 minutes remaining</div>
+        </div>
+        <div>
+          <div class="timer-controls">
+            <button id="timerStartBtn" class="btn btn-primary btn-sm" type="button">▶ Start</button>
+            <button id="timerPauseBtn" class="btn btn-sm" type="button">❚❚ Pause</button>
+            <button id="timerResetBtn" class="btn btn-sm" type="button">↺ Reset</button>
+            <button id="timerChimeTestBtn" class="btn btn-sm" type="button" title="Preview gentle library bell chime">🔔 Bell</button>
+          </div>
+          <div id="timeoutBanner" class="timeout-banner" role="alert">
+            <strong>⏰ Time's Up — The library clock struck 00:00!</strong>
+            <button id="jumpTimeoutBtn" class="btn btn-primary btn-sm" type="button">
+              Open &amp; Play Ending B (Timeout) ↓
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 开场旁白 -->
+    <div class="section-heading">
+      <h2 class="serif">1. Opening Narration</h2>
+      <span class="section-tag">Play Before Starting</span>
+    </div>
+
+    <article class="track-card" data-track data-default-dur="49.78">
+      <div class="track-head">
+        <div class="track-head-main">
+          <h3 class="track-title serif">Track 01 · The Red Mark &amp; The Ticking Clock</h3>
+          <p class="track-desc">Introduces the graduation time capsule, the old library setting, and the 3-digit red seal lock.</p>
+        </div>
+        <div class="track-badges">
+          <span class="section-tag">Opening</span>
+          <span class="play-state-badge" data-state-badge>Ready</span>
+        </div>
+      </div>
+      <div class="track-controls-bar">
+        <button class="btn btn-primary btn-sm track-play-btn" type="button" data-play-btn>▶ Play</button>
+        <div class="track-progress-mini" aria-hidden="true">
+          <div class="track-progress-mini-fill" data-progress-fill></div>
+        </div>
+        <span class="track-time-readout" data-time-readout>0:00 / 0:50</span>
+      </div>
+      <audio class="track-audio" controls preload="metadata" src="assets/audio/01_opening_narration.mp3" data-title="Track 01 · The Red Mark &amp; The Ticking Clock"></audio>
+      <details class="transcript">
+        <summary><span>Show English Transcript</span><span>▾</span></summary>
+        <p>
+          “Welcome to the old school library. Before graduation, a group of students placed their precious
+          memories inside a time capsule, sealed behind a mysterious red envelope.
+          <strong>The red mark has been here for a long time. The memories are locked, but the clock is still ticking.</strong>
+          Look carefully around the room. The shadows have shifted, and the photographs on the wall do not look
+          quite the same. You have twenty minutes. Search the old bookshelf, the red photo wall, and the study table.
+          Uncover the clues, discover the three-digit code, and unlock the red seal cabinet before time runs out.
+          Do not let these memories fade into the dark.”
+        </p>
+      </details>
+    </article>
+
+    <!-- 2. 可选语音提示 + 团队提示使用记录器（最多 3 次） -->
+    <div class="section-heading">
+      <h2 class="serif">2. Narrator Hint Recordings</h2>
+      <span class="section-tag">Max 3 Hints · Non-Spoiler</span>
+    </div>
+
+    <section class="hint-tracker-bar" aria-label="Team Hint Usage Tracker">
+      <div class="hint-tracker-info">
+        <div id="hintTrackerCount" class="hint-tracker-count serif">Hint Tracker: 0 / 3 Used</div>
+        <div id="hintTrackerSub" class="hint-tracker-sub">3 hints remaining · Unlock a card below only when your team agrees to use a hint.</div>
+      </div>
+      <div class="hint-seals" aria-label="Used Hint Seals">
+        <span class="wax-seal-pill" data-seal="1"><span class="wax-dot"></span>Hint 1</span>
+        <span class="wax-seal-pill" data-seal="2"><span class="wax-dot"></span>Hint 2</span>
+        <span class="wax-seal-pill" data-seal="3"><span class="wax-dot"></span>Hint 3</span>
+      </div>
+      <div class="hint-tracker-actions">
+        <button id="hintResetBtn" class="btn btn-sm" type="button">↺ Reset Tracker</button>
+      </div>
+    </section>
+
+    <!-- Hint 1 -->
+    <article class="track-card hint-card is-locked" data-track data-hint-id="1" data-default-dur="30.89">
+      <div class="track-head">
+        <div class="track-head-main">
+          <h3 class="track-title serif">Hint 01 · Upper Corners (Bookshelf &amp; Photo Wall)</h3>
+          <p class="track-desc">Guidance for searching book spines and ordering the graduation photographs.</p>
+        </div>
+        <div class="track-badges">
+          <span class="section-tag">Hint 1/3</span>
+          <span class="play-state-badge" data-state-badge>Sealed</span>
+        </div>
+      </div>
+      <div class="hint-lock-bar">
+        <span class="hint-lock-note" data-hint-note>Wax seal intact · Tap to break seal and log Hint 1.</span>
+        <button class="btn btn-primary btn-sm" type="button" data-hint-toggle>🔓 Unlock &amp; Log Hint 1</button>
+      </div>
+      <div class="hint-player-area">
+        <div class="track-controls-bar">
+          <button class="btn btn-primary btn-sm track-play-btn" type="button" data-play-btn>▶ Play</button>
+          <div class="track-progress-mini" aria-hidden="true">
+            <div class="track-progress-mini-fill" data-progress-fill></div>
+          </div>
+          <span class="track-time-readout" data-time-readout>0:00 / 0:31</span>
+        </div>
+        <audio class="track-audio" controls preload="none" src="assets/audio/02_hint_1_bookshelf_photos.mp3" data-title="Hint 01 · Upper Corners (Bookshelf &amp; Photo Wall)"></audio>
+        <details class="transcript">
+          <summary><span>Show English Transcript</span><span>▾</span></summary>
+          <p>
+            “Hint one. Begin with the upper corners of the library. At the old bookshelf, slow down and inspect
+            every book carefully. Small dark-red marks are easy to overlook at first glance. Then turn to the red
+            photo wall. Memories move forward in time. Place the photographs in order from the earliest year to the
+            latest, and pay close attention to the message they reveal.”
+          </p>
+        </details>
+      </div>
+    </article>
+
+    <!-- Hint 2 -->
+    <article class="track-card hint-card is-locked" data-track data-hint-id="2" data-default-dur="24.03">
+      <div class="track-head">
+        <div class="track-head-main">
+          <h3 class="track-title serif">Hint 02 · Study Table with Red Notes</h3>
+          <p class="track-desc">Direction for the red note riddle and dark number sequence.</p>
+        </div>
+        <div class="track-badges">
+          <span class="section-tag">Hint 2/3</span>
+          <span class="play-state-badge" data-state-badge>Sealed</span>
+        </div>
+      </div>
+      <div class="hint-lock-bar">
+        <span class="hint-lock-note" data-hint-note>Wax seal intact · Tap to break seal and log Hint 2.</span>
+        <button class="btn btn-primary btn-sm" type="button" data-hint-toggle>🔓 Unlock &amp; Log Hint 2</button>
+      </div>
+      <div class="hint-player-area">
+        <div class="track-controls-bar">
+          <button class="btn btn-primary btn-sm track-play-btn" type="button" data-play-btn>▶ Play</button>
+          <div class="track-progress-mini" aria-hidden="true">
+            <div class="track-progress-mini-fill" data-progress-fill></div>
+          </div>
+          <span class="track-time-readout" data-time-readout>0:00 / 0:24</span>
+        </div>
+        <audio class="track-audio" controls preload="none" src="assets/audio/03_hint_2_study_table.mp3" data-title="Hint 02 · Study Table with Red Notes"></audio>
+        <details class="transcript">
+          <summary><span>Show English Transcript</span><span>▾</span></summary>
+          <p>
+            “Hint two. Examine the red notes on the study table. Read every riddle and number sequence carefully
+            with your Code Keeper. Remember: when an answer reaches two digits, only a single digit may belong
+            to the lock. Write each result down clearly before moving on.”
+          </p>
+        </details>
+      </div>
+    </article>
+
+    <!-- Hint 3 -->
+    <article class="track-card hint-card is-locked" data-track data-hint-id="3" data-default-dur="26.98">
+      <div class="track-head">
+        <div class="track-head-main">
+          <h3 class="track-title serif">Hint 03 · The Three-Digit Red Seal Cabinet</h3>
+          <p class="track-desc">Final reminder on digit order and speaking the closing theme phrase.</p>
+        </div>
+        <div class="track-badges">
+          <span class="section-tag">Hint 3/3</span>
+          <span class="play-state-badge" data-state-badge>Sealed</span>
+        </div>
+      </div>
+      <div class="hint-lock-bar">
+        <span class="hint-lock-note" data-hint-note>Wax seal intact · Tap to break seal and log Final Hint.</span>
+        <button class="btn btn-primary btn-sm" type="button" data-hint-toggle>🔓 Unlock &amp; Log Hint 3</button>
+      </div>
+      <div class="hint-player-area">
+        <div class="track-controls-bar">
+          <button class="btn btn-primary btn-sm track-play-btn" type="button" data-play-btn>▶ Play</button>
+          <div class="track-progress-mini" aria-hidden="true">
+            <div class="track-progress-mini-fill" data-progress-fill></div>
+          </div>
+          <span class="track-time-readout" data-time-readout>0:00 / 0:27</span>
+        </div>
+        <audio class="track-audio" controls preload="none" src="assets/audio/04_hint_3_final_seal.mp3" data-title="Hint 03 · The Three-Digit Red Seal Cabinet"></audio>
+        <details class="transcript">
+          <summary><span>Show English Transcript</span><span>▾</span></summary>
+          <p>
+            “Final hint. Gather all your team's discoveries in front of the locked red cabinet. The cabinet is
+            protected by a three-digit red seal lock, and the order of the digits matters. Check how every puzzle
+            connects to form the three-digit code. Once the seal opens, speak the hidden theme message aloud
+            together to unlock the capsule.”
+          </p>
+        </details>
+      </div>
+    </article>
+
+    <!-- 3. 结局旁白 -->
+    <div class="section-heading">
+      <h2 class="serif">3. Ending Narrations</h2>
+      <span class="section-tag">Play When Game Ends</span>
+    </div>
+
+    <details id="endingsSpoiler" class="spoiler-group">
+      <summary>Tap to Reveal Victory &amp; Time's Up Endings</summary>
+      <div class="spoiler-inner">
+        <article class="track-card" data-track data-default-dur="29.81">
+          <div class="track-head">
+            <div class="track-head-main">
+              <h3 class="track-title serif">Ending A · Capsule Unlocked (Victory)</h3>
+              <p class="track-desc">Play after entering the correct 3-digit code and speaking the theme phrase.</p>
+            </div>
+            <div class="track-badges">
+              <span class="section-tag">Victory</span>
+              <span class="play-state-badge" data-state-badge>Ready</span>
+            </div>
+          </div>
+          <div class="track-controls-bar">
+            <button class="btn btn-primary btn-sm track-play-btn" type="button" data-play-btn>▶ Play</button>
+            <div class="track-progress-mini" aria-hidden="true">
+              <div class="track-progress-mini-fill" data-progress-fill></div>
+            </div>
+            <span class="track-time-readout" data-time-readout>0:00 / 0:30</span>
+          </div>
+          <audio class="track-audio" controls preload="none" src="assets/audio/05_ending_victory.mp3" data-title="Ending A · Capsule Unlocked (Victory)"></audio>
+          <details class="transcript">
+            <summary><span>Show English Transcript</span><span>▾</span></summary>
+            <p>
+              “Click. The three-digit red seal unlocks. As the dark wooden cabinet swings open, a warm light returns
+              to the quiet library. Inside rests the graduation time capsule, safe and ready to be remembered.
+              You have completed the escape in time.
+              <strong>Some memories are hidden, but they can still be found.</strong> Well done, team.”
+            </p>
+          </details>
+        </article>
+
+        <article id="timeoutTrackCard" class="track-card" data-track data-default-dur="24.38">
+          <div class="track-head">
+            <div class="track-head-main">
+              <h3 class="track-title serif">Ending B · Clock Strikes Zero (Time's Up)</h3>
+              <p class="track-desc">Play if the 20-minute countdown expires before unlocking the red cabinet.</p>
+            </div>
+            <div class="track-badges">
+              <span class="section-tag">Timeout</span>
+              <span class="play-state-badge" data-state-badge>Ready</span>
+            </div>
+          </div>
+          <div class="track-controls-bar">
+            <button class="btn btn-primary btn-sm track-play-btn" type="button" data-play-btn>▶ Play</button>
+            <div class="track-progress-mini" aria-hidden="true">
+              <div class="track-progress-mini-fill" data-progress-fill></div>
+            </div>
+            <span class="track-time-readout" data-time-readout>0:00 / 0:24</span>
+          </div>
+          <audio id="timeoutAudio" class="track-audio" controls preload="none" src="assets/audio/06_ending_timeout.mp3" data-title="Ending B · Clock Strikes Zero (Time's Up)"></audio>
+          <details class="transcript">
+            <summary><span>Show English Transcript</span><span>▾</span></summary>
+            <p>
+              “The library clock strikes its final second. Twenty minutes have passed, and the red seal falls silent
+              once more. The time capsule remains hidden in the shadows tonight, but every clue still waits to be
+              discovered. Reset the timer, gather your team, and try again.”
+            </p>
+          </details>
+        </article>
+      </div>
+    </details>
+
+    <footer class="footer-note">
+      QR Code 1 · Mastered Felt Piano Score &amp; British Narrator Recordings · The Red Memory Capsule (Team 1)
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "0:00";
+        const total = Math.floor(sec);
+        const m = Math.floor(total / 60);
+        const s = String(total % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      /* ============================================================
+         1. Web Audio API 实时频谱可视化 + file:// / CORS 优雅降级
+         ============================================================ */
+      const canvas = document.getElementById("spectrumCanvas");
+      const ctx2d = canvas.getContext("2d");
+      const vizDot = document.getElementById("vizDot");
+      const vizTrackLabel = document.getElementById("vizTrackLabel");
+      const vizModeChip = document.getElementById("vizModeChip");
+      const vizTimeSummary = document.getElementById("vizTimeSummary");
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext || null;
+      const isHttpOrigin = location.protocol === "http:" || location.protocol === "https:";
+      let audioCtx = null;
+      let analyser = null;
+      let freqData = null;
+      const connectedEls = new WeakSet();
+      let webAudioLiveOk = false;
+      let zeroFrameStreak = 0;
+      let activeMediaEl = null;
+
+      function ensureAudioContext() {
+        if (!AudioCtx) return null;
+        if (!audioCtx) {
+          try {
+            audioCtx = new AudioCtx();
+          } catch (e) {
+            return null;
+          }
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function attachVisualizerSource(mediaEl) {
+        activeMediaEl = mediaEl;
+        // 重要：仅在 http/https 同源环境挂载 MediaElementAudioSourceNode，
+        // 防止本地 file:// 协议下浏览器安全策略导致静音或报错，自动降级为丝滑模拟律动。
+        if (!isHttpOrigin || !AudioCtx) {
+          webAudioLiveOk = false;
+          vizModeChip.textContent = "Simulated Crimson Wave";
+          return;
+        }
+        try {
+          const ac = ensureAudioContext();
+          if (!ac) return;
+          if (!analyser) {
+            analyser = ac.createAnalyser();
+            analyser.fftSize = 128;
+            analyser.smoothingTimeConstant = 0.80;
+            freqData = new Uint8Array(analyser.frequencyBinCount);
+            analyser.connect(ac.destination);
+          }
+          if (!connectedEls.has(mediaEl)) {
+            const srcNode = ac.createMediaElementSource(mediaEl);
+            srcNode.connect(analyser);
+            connectedEls.add(mediaEl);
+          }
+          webAudioLiveOk = true;
+          zeroFrameStreak = 0;
+          vizModeChip.textContent = "Web Audio Live FFT";
+        } catch (err) {
+          webAudioLiveOk = false;
+          vizModeChip.textContent = "Simulated Crimson Wave";
+        }
+      }
+
+      const BAR_COUNT = 36;
+      const smoothedBars = new Float32Array(BAR_COUNT);
+      let canvasW = 300;
+      let canvasH = 92;
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = Math.max(160, Math.floor(rect.width));
+        canvasH = Math.max(64, Math.floor(rect.height));
+        canvas.width = Math.floor(canvasW * dpr);
+        canvas.height = Math.floor(canvasH * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      function renderSpectrum(nowMs) {
+        requestAnimationFrame(renderSpectrum);
+        const t = nowMs * 0.001;
+        const isPlaying = Boolean(activeMediaEl && !activeMediaEl.paused && !activeMediaEl.ended);
+
+        ctx2d.clearRect(0, 0, canvasW, canvasH);
+
+        // 背景微弱旧图书馆水平参考线
+        ctx2d.strokeStyle = "rgba(197, 155, 95, 0.14)";
+        ctx2d.lineWidth = 1;
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, canvasH - 14);
+        ctx2d.lineTo(canvasW, canvasH - 14);
+        ctx2d.stroke();
+
+        let useLiveFft = false;
+        if (isPlaying && webAudioLiveOk && analyser && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          let energy = 0;
+          for (let i = 0; i < freqData.length; i++) energy += freqData[i];
+          if (energy > 6) {
+            zeroFrameStreak = 0;
+            useLiveFft = true;
+          } else {
+            zeroFrameStreak += 1;
+            if (zeroFrameStreak > 40) {
+              vizModeChip.textContent = "Simulated Crimson Wave";
+            }
+          }
+        }
+
+        const padX = 10;
+        const usableW = canvasW - padX * 2;
+        const gap = Math.max(2, usableW * 0.009);
+        const barW = Math.max(3, (usableW - gap * (BAR_COUNT - 1)) / BAR_COUNT);
+        const maxBarH = canvasH - 22;
+        const baseY = canvasH - 14;
+        const volFactor = isPlaying ? Math.max(0.28, activeMediaEl.volume || 0.85) : 0.12;
+
+        // 顶部连接音波丝线坐标缓存
+        const ribbonPts = [];
+
+        for (let i = 0; i < BAR_COUNT; i++) {
+          let target = 0.05;
+          const norm = i / (BAR_COUNT - 1);
+
+          if (isPlaying) {
+            if (useLiveFft) {
+              // 映射到人声 + 钢琴最有表现力的中低至高频区段
+              const binIdx = Math.min(freqData.length - 1, Math.floor(Math.pow(norm, 1.18) * (freqData.length * 0.72)));
+              const raw = freqData[binIdx] / 255;
+              target = Math.max(0.08, Math.pow(raw, 0.92));
+            } else {
+              // 优雅降级模拟律动：结合音轨当前时间与多谐波包络，宛如真实钢琴与人声呼吸
+              const ct = (activeMediaEl && activeMediaEl.currentTime) || t;
+              const arch = Math.sin(norm * Math.PI);
+              const beat = 0.55 + 0.45 * Math.sin(ct * 3.14159 + norm * 4.5);
+              const voiceMod = 0.5 + 0.5 * Math.sin(ct * 7.8 + i * 0.85) * Math.cos(ct * 4.3 - i * 0.4);
+              target = (0.14 + arch * 0.58 * (0.55 * beat + 0.45 * voiceMod)) * volFactor;
+            }
+          } else {
+            // 静默待机时：极柔暗红余烬呼吸波纹
+            target = 0.045 + 0.032 * Math.sin(t * 1.4 + i * 0.36);
+          }
+
+          const ease = target > smoothedBars[i] ? 0.34 : 0.14;
+          smoothedBars[i] += (target - smoothedBars[i]) * ease;
+          const h = Math.max(3, smoothedBars[i] * maxBarH);
+          const x = padX + i * (barW + gap);
+          const y = baseY - h;
+
+          // 暗红 -> 鲜红 -> 古铜金渐变柱
+          const grad = ctx2d.createLinearGradient(0, baseY, 0, y);
+          grad.addColorStop(0, "rgba(130, 26, 30, 0.92)");
+          grad.addColorStop(0.55, "rgba(212, 77, 78, 0.95)");
+          grad.addColorStop(1, "rgba(197, 155, 95, 0.98)");
+
+          ctx2d.fillStyle = grad;
+          ctx2d.beginPath();
+          if (ctx2d.roundRect) {
+            ctx2d.roundRect(x, y, barW, h, [3, 3, 1, 1]);
+          } else {
+            ctx2d.rect(x, y, barW, h);
+          }
+          ctx2d.fill();
+
+          // 底部柔和镜像倒影
+          ctx2d.fillStyle = "rgba(197, 155, 95, 0.16)";
+          ctx2d.fillRect(x, baseY + 2, barW, Math.min(9, h * 0.22));
+
+          ribbonPts.push({ x: x + barW * 0.5, y: Math.max(6, y - 3) });
+        }
+
+        // 顶部柔和古铜金光丝曲线
+        if (ribbonPts.length > 1) {
+          ctx2d.beginPath();
+          ctx2d.moveTo(ribbonPts[0].x, ribbonPts[0].y);
+          for (let i = 1; i < ribbonPts.length; i++) {
+            const prev = ribbonPts[i - 1];
+            const cur = ribbonPts[i];
+            const mx = (prev.x + cur.x) * 0.5;
+            const my = (prev.y + cur.y) * 0.5;
+            ctx2d.quadraticCurveTo(prev.x, prev.y, mx, my);
+          }
+          ctx2d.strokeStyle = isPlaying ? "rgba(232, 194, 134, 0.72)" : "rgba(197, 155, 95, 0.25)";
+          ctx2d.lineWidth = isPlaying ? 1.6 : 1;
+          ctx2d.stroke();
+        }
+      }
+
+      requestAnimationFrame(renderSpectrum);
+
+      function updateVisualizerBanner(mediaEl, playing) {
+        vizDot.classList.toggle("active", playing);
+        if (playing && mediaEl) {
+          vizTrackLabel.textContent = "Now Playing · " + (mediaEl.dataset.title || "Library Audio");
+          const dur = Number.isFinite(mediaEl.duration) ? formatTime(mediaEl.duration) : "--:--";
+          vizTimeSummary.textContent = `${formatTime(mediaEl.currentTime)} / ${dur}`;
+        } else {
+          vizTrackLabel.textContent = "Standby · Tap Ambient Loop or any Narrator Track";
+          vizTimeSummary.textContent = "Mastered 44.1 kHz Stereo";
+        }
+      }
+
+      /* ============================================================
+         2. 循环背景音乐控制 + 单轨互斥播控 + 播放状态同步
+         ============================================================ */
+      const bgmAudio = document.getElementById("bgmAudio");
+      const bgmToggleBtn = document.getElementById("bgmToggleBtn");
+      const bgmBtnText = document.getElementById("bgmBtnText");
+      const bgmEq = document.getElementById("bgmEq");
+      const bgmVol = document.getElementById("bgmVol");
+      const bgmVolVal = document.getElementById("bgmVolVal");
+      const bgmStateLabel = document.getElementById("bgmStateLabel");
+      const bgmTimeLabel = document.getElementById("bgmTimeLabel");
+
+      const trackCards = Array.from(document.querySelectorAll("[data-track]"));
+      const trackAudios = trackCards.map((card) => card.querySelector(".track-audio"));
+
+      bgmAudio.volume = parseFloat(bgmVol.value);
+
+      function syncBgmUi() {
+        const playing = !bgmAudio.paused;
+        bgmBtnText.textContent = playing ? "❚❚ Pause Ambient Loop" : "▶ Play Ambient Loop";
+        bgmEq.classList.toggle("playing", playing);
+        bgmStateLabel.textContent = playing ? "Status: Playing Loop" : "Status: Standby";
+        const dur = Number.isFinite(bgmAudio.duration) ? bgmAudio.duration : 64;
+        bgmTimeLabel.textContent = `${formatTime(bgmAudio.currentTime)} / ${formatTime(dur)}`;
+      }
+
+      bgmToggleBtn.addEventListener("click", async () => {
+        if (bgmAudio.paused) {
+          trackAudios.forEach((a) => a.pause());
+          attachVisualizerSource(bgmAudio);
+          try {
+            await bgmAudio.play();
+          } catch (e) {}
+        } else {
+          bgmAudio.pause();
+        }
+        syncBgmUi();
+      });
+
+      bgmAudio.addEventListener("play", () => {
+        attachVisualizerSource(bgmAudio);
+        syncBgmUi();
+        updateVisualizerBanner(bgmAudio, true);
+      });
+
+      bgmAudio.addEventListener("pause", () => {
+        syncBgmUi();
+        if (activeMediaEl === bgmAudio) updateVisualizerBanner(bgmAudio, false);
+      });
+
+      bgmAudio.addEventListener("timeupdate", () => {
+        const dur = Number.isFinite(bgmAudio.duration) ? bgmAudio.duration : 64;
+        bgmTimeLabel.textContent = `${formatTime(bgmAudio.currentTime)} / ${formatTime(dur)}`;
+        if (activeMediaEl === bgmAudio && !bgmAudio.paused) {
+          vizTimeSummary.textContent = `${formatTime(bgmAudio.currentTime)} / ${formatTime(dur)}`;
+        }
+      });
+
+      bgmVol.addEventListener("input", () => {
+        bgmAudio.volume = parseFloat(bgmVol.value);
+        bgmVolVal.textContent = Math.round(bgmAudio.volume * 100) + "%";
+      });
+
+      // 每条旁白音轨卡片绑定播放状态、总时长、触控快捷播控与互斥逻辑
+      trackCards.forEach((card) => {
+        const audioEl = card.querySelector(".track-audio");
+        const playBtn = card.querySelector("[data-play-btn]");
+        const stateBadge = card.querySelector("[data-state-badge]");
+        const timeReadout = card.querySelector("[data-time-readout]");
+        const progFill = card.querySelector("[data-progress-fill]");
+        const defaultDur = parseFloat(card.dataset.defaultDur || "0");
+
+        function getDur() {
+          return Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : defaultDur;
+        }
+
+        function setBadge(state) {
+          stateBadge.classList.remove("state-playing", "state-ended");
+          if (state === "playing") {
+            stateBadge.textContent = "● Playing";
+            stateBadge.classList.add("state-playing");
+            playBtn.textContent = "❚❚ Pause";
+          } else if (state === "paused") {
+            stateBadge.textContent = "Paused";
+            playBtn.textContent = "▶ Resume";
+          } else if (state === "ended") {
+            stateBadge.textContent = "✓ Completed";
+            stateBadge.classList.add("state-ended");
+            playBtn.textContent = "↺ Replay";
+          } else if (card.classList.contains("is-locked")) {
+            stateBadge.textContent = "Sealed";
+            playBtn.textContent = "▶ Play";
+          } else {
+            stateBadge.textContent = "Ready";
+            playBtn.textContent = "▶ Play";
+          }
+        }
+
+        function syncProgress() {
+          const d = getDur();
+          const cur = audioEl.currentTime || 0;
+          timeReadout.textContent = `${formatTime(cur)} / ${formatTime(d)}`;
+          const pct = d > 0 ? Math.min(100, (cur / d) * 100) : 0;
+          progFill.style.width = `${pct.toFixed(1)}%`;
+          if (activeMediaEl === audioEl && !audioEl.paused) {
+            vizTimeSummary.textContent = `${formatTime(cur)} / ${formatTime(d)}`;
+          }
+        }
+
+        audioEl.addEventListener("loadedmetadata", syncProgress);
+        audioEl.addEventListener("timeupdate", syncProgress);
+
+        playBtn.addEventListener("click", async () => {
+          if (audioEl.paused) {
+            attachVisualizerSource(audioEl);
+            try {
+              await audioEl.play();
+            } catch (e) {}
+          } else {
+            audioEl.pause();
+          }
+        });
+
+        audioEl.addEventListener("play", () => {
+          if (!bgmAudio.paused) {
+            bgmAudio.pause();
+            syncBgmUi();
+          }
+          trackAudios.forEach((other) => {
+            if (other !== audioEl && !other.paused) other.pause();
+          });
+          attachVisualizerSource(audioEl);
+          card.classList.add("is-playing");
+          setBadge("playing");
+          updateVisualizerBanner(audioEl, true);
+        });
+
+        audioEl.addEventListener("pause", () => {
+          card.classList.remove("is-playing");
+          if (!audioEl.ended) {
+            setBadge(audioEl.currentTime > 0.2 ? "paused" : "ready");
+          }
+          if (activeMediaEl === audioEl) updateVisualizerBanner(audioEl, false);
+        });
+
+        audioEl.addEventListener("ended", () => {
+          card.classList.remove("is-playing");
+          setBadge("ended");
+          syncProgress();
+          if (activeMediaEl === audioEl) updateVisualizerBanner(audioEl, false);
+        });
+
+        syncProgress();
+      });
+
+      /* ============================================================
+         3. 团队提示使用记录器（Hint Tracker: 0/3 Used + 本地持久化）
+         ============================================================ */
+      const HINT_STORAGE_KEY = "rmc_hint_tracker_v1";
+      const hintCards = Array.from(document.querySelectorAll("[data-hint-id]"));
+      const hintTrackerCount = document.getElementById("hintTrackerCount");
+      const hintTrackerSub = document.getElementById("hintTrackerSub");
+      const sealPills = Array.from(document.querySelectorAll("[data-seal]"));
+      const hintResetBtn = document.getElementById("hintResetBtn");
+
+      let usedHints = new Set();
+
+      function loadHintState() {
+        try {
+          const raw = localStorage.getItem(HINT_STORAGE_KEY);
+          if (!raw) return;
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            arr.forEach((id) => {
+              if (["1", "2", "3"].includes(String(id))) usedHints.add(String(id));
+            });
+          }
+        } catch (e) {}
+      }
+
+      function saveHintState() {
+        try {
+          localStorage.setItem(HINT_STORAGE_KEY, JSON.stringify(Array.from(usedHints)));
+        } catch (e) {}
+      }
+
+      function renderHints() {
+        const count = usedHints.size;
+        const remaining = 3 - count;
+        hintTrackerCount.textContent = `Hint Tracker: ${count} / 3 Used`;
+
+        if (count === 0) {
+          hintTrackerSub.textContent = "3 hints remaining · Unlock a card below only when your team agrees to use a hint.";
+        } else if (count < 3) {
+          hintTrackerSub.textContent = `${remaining} hint${remaining === 1 ? "" : "s"} remaining · Remember: max 3 hints per 20-minute session.`;
+        } else {
+          hintTrackerSub.textContent = "All 3 hints used · Maximum hint allowance reached for this session.";
+        }
+
+        sealPills.forEach((pill) => {
+          const isUsed = usedHints.has(pill.dataset.seal);
+          pill.classList.toggle("used", isUsed);
+        });
+
+        hintCards.forEach((card) => {
+          const id = card.dataset.hintId;
+          const unlocked = usedHints.has(id);
+          const toggleBtn = card.querySelector("[data-hint-toggle]");
+          const noteEl = card.querySelector("[data-hint-note]");
+          const badge = card.querySelector("[data-state-badge]");
+          const audioEl = card.querySelector(".track-audio");
+
+          card.classList.toggle("is-unlocked", unlocked);
+          card.classList.toggle("is-locked", !unlocked);
+
+          if (unlocked) {
+            toggleBtn.textContent = "✓ Logged · Re-Seal";
+            toggleBtn.classList.remove("btn-primary");
+            noteEl.textContent = `Hint ${id} unlocked & counted toward your team's 3-hint allowance.`;
+            if (badge.textContent === "Sealed") badge.textContent = "Ready";
+          } else {
+            toggleBtn.textContent = `🔓 Unlock & Log Hint ${id}`;
+            toggleBtn.classList.add("btn-primary");
+            noteEl.textContent = `Wax seal intact · Tap to break seal and log Hint ${id}.`;
+            if (audioEl && !audioEl.paused) audioEl.pause();
+            badge.classList.remove("state-playing", "state-ended");
+            badge.textContent = "Sealed";
+          }
+        });
+      }
+
+      hintCards.forEach((card) => {
+        const id = card.dataset.hintId;
+        const toggleBtn = card.querySelector("[data-hint-toggle]");
+        toggleBtn.addEventListener("click", () => {
+          if (usedHints.has(id)) {
+            usedHints.delete(id);
+          } else {
+            usedHints.add(id);
+          }
+          saveHintState();
+          renderHints();
+        });
+      });
+
+      hintResetBtn.addEventListener("click", () => {
+        usedHints.clear();
+        saveHintState();
+        renderHints();
+      });
+
+      loadHintState();
+      renderHints();
+
+      /* ============================================================
+         4. 20:00 倒计时器增强（进度条 + 最后 3 分钟微红警示 +
+            归零 Web Audio 温和图书馆钟鸣 + 高亮指引 Timeout 结局）
+         ============================================================ */
+      const TOTAL_SEC = 20 * 60;
+      const URGENT_SEC = 3 * 60;
+      let remainingSec = TOTAL_SEC;
+      let timerId = null;
+
+      const timerCard = document.getElementById("timerCard");
+      const timerDisplay = document.getElementById("timerDisplay");
+      const timerProgressFill = document.getElementById("timerProgressFill");
+      const timerStatusLine = document.getElementById("timerStatusLine");
+      const timerRuleBadge = document.getElementById("timerRuleBadge");
+      const timeoutBanner = document.getElementById("timeoutBanner");
+      const endingsSpoiler = document.getElementById("endingsSpoiler");
+      const timeoutTrackCard = document.getElementById("timeoutTrackCard");
+      const timeoutAudio = document.getElementById("timeoutAudio");
+
+      function playGentleLibraryBell() {
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        try {
+          const now = ac.currentTime + 0.02;
+          const master = ac.createGain();
+          master.gain.setValueAtTime(0.0001, now);
+          master.gain.linearRampToValueAtTime(0.28, now + 0.03);
+          master.gain.exponentialRampToValueAtTime(0.0008, now + 4.2);
+          master.connect(ac.destination);
+
+          // 温和旧图书馆青铜钟声谐波列（不刺耳、余韵沉稳）
+          const partials = [
+            { freq: 220.0, amp: 0.45, dur: 4.1 },
+            { freq: 440.0, amp: 0.60, dur: 3.6 },
+            { freq: 523.25, amp: 0.28, dur: 2.8 },
+            { freq: 659.25, amp: 0.22, dur: 2.3 },
+            { freq: 880.0, amp: 0.14, dur: 1.8 },
+          ];
+          partials.forEach((p) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(p.freq, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(p.amp, now + 0.018);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + p.dur);
+            osc.connect(g);
+            g.connect(master);
+            osc.start(now);
+            osc.stop(now + p.dur + 0.08);
+          });
+        } catch (e) {}
+      }
+
+      function highlightTimeoutEnding(autoPlay) {
+        endingsSpoiler.open = true;
+        timeoutTrackCard.classList.remove("timeout-highlight");
+        void timeoutTrackCard.offsetWidth;
+        timeoutTrackCard.classList.add("timeout-highlight");
+        timeoutTrackCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (autoPlay && timeoutAudio) {
+          attachVisualizerSource(timeoutAudio);
+          timeoutAudio.play().catch(() => {});
+        }
+      }
+
+      function renderTimer() {
+        const m = String(Math.floor(remainingSec / 60)).padStart(2, "0");
+        const s = String(remainingSec % 60).padStart(2, "0");
+        timerDisplay.textContent = `${m}:${s}`;
+
+        const pct = Math.max(0, Math.min(100, (remainingSec / TOTAL_SEC) * 100));
+        timerProgressFill.style.width = `${pct.toFixed(2)}%`;
+
+        const isUrgent = remainingSec <= URGENT_SEC && remainingSec > 0;
+        const isExpired = remainingSec <= 0;
+
+        timerDisplay.classList.toggle("urgent", isUrgent);
+        timerDisplay.classList.toggle("expired", isExpired);
+        timerProgressFill.classList.toggle("urgent", isUrgent || isExpired);
+        timerCard.classList.toggle("urgent-card", isUrgent);
+        timerCard.classList.toggle("expired-card", isExpired);
+        timeoutBanner.classList.toggle("visible", isExpired);
+
+        if (isExpired) {
+          timerRuleBadge.textContent = "Time's Up";
+          timerStatusLine.textContent = "00:00 · Countdown finished — play Ending B (Timeout).";
+          timerStatusLine.classList.add("urgent-text");
+        } else if (isUrgent) {
+          timerRuleBadge.textContent = "Final 3 Min!";
+          timerStatusLine.textContent = "⚠ Final 3 minutes — gather clues at the 3-digit red seal lock!";
+          timerStatusLine.classList.add("urgent-text");
+        } else if (timerId !== null) {
+          timerRuleBadge.textContent = "Running";
+          timerStatusLine.textContent = "Clock ticking · Search the library zones & record clues.";
+          timerStatusLine.classList.remove("urgent-text");
+        } else if (remainingSec < TOTAL_SEC) {
+          timerRuleBadge.textContent = "Paused";
+          timerStatusLine.textContent = `Paused with ${m}:${s} remaining.`;
+          timerStatusLine.classList.remove("urgent-text");
+        } else {
+          timerRuleBadge.textContent = "20-Min Rule";
+          timerStatusLine.textContent = "Ready · 20 minutes remaining";
+          timerStatusLine.classList.remove("urgent-text");
+        }
+      }
+
+      function onTimerExpired() {
+        if (!bgmAudio.paused) {
+          bgmAudio.pause();
+          syncBgmUi();
+        }
+        playGentleLibraryBell();
+        endingsSpoiler.open = true;
+        timeoutTrackCard.classList.add("timeout-highlight");
+      }
+
+      document.getElementById("timerStartBtn").addEventListener("click", () => {
+        // 提前在用户手势中唤醒 AudioContext，确保 20 分钟归零钟鸣绝不被浏览器拦截
+        ensureAudioContext();
+        if (timerId !== null) return;
+        if (remainingSec <= 0) {
+          remainingSec = TOTAL_SEC;
+          timeoutTrackCard.classList.remove("timeout-highlight");
+        }
+        timerId = setInterval(() => {
+          if (remainingSec > 0) {
+            remainingSec -= 1;
+            renderTimer();
+            if (remainingSec === 0) {
+              clearInterval(timerId);
+              timerId = null;
+              onTimerExpired();
+            }
+          }
+        }, 1000);
+        renderTimer();
+      });
+
+      document.getElementById("timerPauseBtn").addEventListener("click", () => {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+          renderTimer();
+        }
+      });
+
+      document.getElementById("timerResetBtn").addEventListener("click", () => {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        remainingSec = TOTAL_SEC;
+        timeoutTrackCard.classList.remove("timeout-highlight");
+        renderTimer();
+      });
+
+      document.getElementById("timerChimeTestBtn").addEventListener("click", () => {
+        playGentleLibraryBell();
+      });
+
+      document.getElementById("jumpTimeoutBtn").addEventListener("click", () => {
+        highlightTimeoutEnding(true);
+      });
+
+      renderTimer();
+    })();
+  </script>
+</body>
+</html>
